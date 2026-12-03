@@ -1,0 +1,1400 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Wishing Garden of Nations</title>
+<meta name="description" content="Discover the hopes of the world's athletes. One athlete. One flower. One wish.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@300;500;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,500;1,600&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+/* Layout: three worlds behind one top nav, built the way NO:DE Atelier is.
+   I Garden = night garden in 3D (a five-petal bloom inside a colonnade, the Wishing Flame at its heart).
+   II Plant = a glasshouse workbench: five stations, a growing stage, hold-to-plant.
+   III Herbarium = a daylight paper archive of pressed specimens.
+   Each world commits to its own light, so the page is deliberately single-theme per world. */
+:root{
+  --night:#0A1033; --ice:#E3E8FF; --peri:#9FB4FF; --lilac:#C9B8FF;
+  --gold:#F0C96A; --gold-ink:#1D1630;
+  --glass-ink:#262B5E; --glass-muted:#5C6299; --glass-line:rgba(110,120,200,.22);
+  --paper:#F6F1E6; --paper-ink:#2A2440; --paper-muted:#6E6680; --paper-line:rgba(60,48,90,.16);
+  --f-display:"Unbounded",system-ui,sans-serif;
+  --f-poem:"Cormorant Garamond","Iowan Old Style",Georgia,serif;
+  --f-ui:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  --nav-h:60px;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--night);color:var(--ice);font-family:var(--f-ui);font-size:15px;line-height:1.5;overflow:hidden;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.mono{font-family:var(--f-mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+#app{position:relative;height:100%;display:flex;flex-direction:column;overflow:hidden}
+
+/* ---------- top nav ---------- */
+.nav{position:relative;z-index:60;height:var(--nav-h);flex:0 0 auto;display:flex;align-items:center;gap:12px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  background:rgba(10,16,51,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid rgba(255,255,255,.08);transition:background .5s,color .5s,border-color .5s}
+.mark{display:flex;align-items:center;gap:10px;font-family:var(--f-display);font-weight:500;font-size:14px;white-space:nowrap;color:inherit;background:none;border:0;padding:0}
+.mark b{font-weight:700;color:var(--peri)}
+.mark svg{flex:0 0 auto}
+.status{display:inline-flex;gap:7px;align-items:center;font-size:12px;opacity:.85;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.status i{width:7px;height:7px;border-radius:50%;background:#8BE0B7;flex:0 0 auto;box-shadow:0 0 8px #8BE0B7}
+.status.local i{background:var(--gold);box-shadow:0 0 8px var(--gold)}
+.tabs{display:flex;gap:4px;margin-left:auto;border-radius:999px;padding:4px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05)}
+.tabs button{border:0;background:transparent;border-radius:999px;padding:7px 14px;font-size:13px;font-weight:600;color:#C7D0FF;display:flex;gap:7px;align-items:center;white-space:nowrap}
+.tabs button i{font-style:normal;font-family:var(--f-mono);font-size:10px;opacity:.65}
+.tabs button[aria-current="page"]{background:var(--ice);color:var(--night)}
+.navbtn{border:1px solid rgba(255,255,255,.22);background:transparent;border-radius:999px;padding:7px 14px;font-size:13px;font-weight:600;color:inherit;white-space:nowrap;display:inline-flex;gap:8px;align-items:center}
+.navbtn:hover{border-color:currentColor}
+.navbtn .dot{width:8px;height:8px;border-radius:50%;background:var(--gold);box-shadow:0 0 10px var(--gold)}
+body[data-world="plant"] .nav{background:rgba(238,240,255,.8);color:var(--glass-ink);border-bottom-color:var(--glass-line)}
+body[data-world="plant"] .mark b{color:#6F7CF0}
+body[data-world="plant"] .tabs{background:rgba(255,255,255,.6);border-color:var(--glass-line)}
+body[data-world="plant"] .tabs button{color:var(--glass-muted)}
+body[data-world="plant"] .tabs button[aria-current="page"]{background:#6F7CF0;color:#fff}
+body[data-world="plant"] .navbtn{border-color:var(--glass-line)}
+body[data-world="herb"] .nav{background:rgba(246,241,230,.88);color:var(--paper-ink);border-bottom-color:var(--paper-line)}
+body[data-world="herb"] .mark b{color:#7A5AA8}
+body[data-world="herb"] .tabs{background:rgba(255,255,255,.55);border-color:var(--paper-line)}
+body[data-world="herb"] .tabs button{color:var(--paper-muted)}
+body[data-world="herb"] .tabs button[aria-current="page"]{background:var(--paper-ink);color:var(--paper)}
+body[data-world="herb"] .navbtn{border-color:var(--paper-line)}
+
+.world{position:relative;flex:1 1 auto;min-height:0}
+.world[hidden]{display:none}
+[hidden]{display:none!important}
+[hidden]{display:none!important}
+
+/* ---------- I · GARDEN ---------- */
+#w-enter{background:radial-gradient(120% 90% at 60% 75%,#24358f 0%,#142063 34%,#0a1033 72%,#070b26 100%);overflow:hidden;color:#EEF1FF}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:none}
+#gl.drag{cursor:grabbing}
+#gl:focus-visible{box-shadow:inset 0 0 0 2px var(--gold)}
+.e-intro{position:absolute;z-index:4;left:max(22px,env(safe-area-inset-left,0px));top:26px;max-width:min(560px,64vw);pointer-events:none;transition:opacity .6s,transform .6s}
+.e-intro .mono{color:var(--peri);margin:0}
+.e-intro h1{font-family:var(--f-display);font-weight:300;font-size:clamp(34px,5.2vw,78px);line-height:.95;letter-spacing:-.02em;margin:12px 0 0;color:#fff;text-shadow:0 0 40px rgba(140,160,255,.35)}
+.e-intro h1 b{font-weight:700;color:var(--peri)}
+.e-intro p.t{font-family:var(--f-poem);font-style:italic;font-size:clamp(19px,1.8vw,25px);line-height:1.3;margin:14px 0 0;color:#DFE6FF;max-width:30ch}
+.e-intro p.core{font-family:var(--f-poem);font-style:italic;color:var(--gold);font-size:clamp(17px,1.5vw,21px);margin:6px 0 0}
+#w-enter.inside .e-intro{opacity:0;transform:translateY(-10px)}
+.e-cta::before{content:"";position:absolute;inset:-40px -90px -30px;z-index:-1;border-radius:50%;background:radial-gradient(closest-side,rgba(8,12,40,.78),rgba(8,12,40,.4) 60%,transparent);pointer-events:none}
+.e-cta{position:absolute;z-index:6;left:50%;bottom:calc(30px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:grid;justify-items:center;gap:12px;transition:opacity .5s;width:max-content;max-width:calc(100% - 32px)}
+#w-enter.inside .e-cta{opacity:0;pointer-events:none;visibility:hidden}
+.e-node{position:relative;border:0;background:transparent;color:#fff;display:grid;justify-items:center;gap:10px;padding:0}
+.e-node .core{position:relative;z-index:2;width:78px;height:78px;border-radius:50%;display:grid;place-items:center;
+  background:radial-gradient(circle at 35% 30%,#fff 0%,#FFF1C6 26%,#F0C96A 58%,#C98A3A 100%);box-shadow:0 0 0 1px rgba(255,255,255,.7),0 0 40px 8px rgba(240,201,106,.5),0 0 90px 22px rgba(201,184,255,.35);transition:transform .35s cubic-bezier(.2,1.4,.4,1)}
+.e-node:hover .core,.e-node:focus-visible .core{transform:scale(1.08)}
+.e-node .ring{position:absolute;left:50%;top:39px;width:78px;height:78px;margin:-39px 0 0 -39px;border-radius:50%;border:1.5px solid rgba(255,236,190,.8);animation:psi 3.6s cubic-bezier(.2,.6,.4,1) infinite;pointer-events:none}
+.e-node .r2{animation-delay:1.2s}.e-node .r3{animation-delay:2.4s}
+@keyframes psi{0%{transform:scale(1);opacity:.9}100%{transform:scale(3.4);opacity:0}}
+.e-node .lbl b{display:block;font-family:var(--f-display);font-weight:500;font-size:17px;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.8),0 0 20px rgba(140,160,255,.9)}
+.e-node .lbl i{font-family:var(--f-poem);font-size:16px;color:#C9D4FF}
+.e-alt{border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.06);color:#EEF1FF;border-radius:999px;padding:9px 16px;font-weight:600;font-size:13px}
+.e-alt:hover{background:rgba(255,255,255,.14)}
+.e-note{font-size:11.5px;color:#9AA6DA;letter-spacing:.04em;text-align:center}
+
+#bedLabels{position:absolute;inset:0;z-index:3;pointer-events:none}
+.b-label{position:absolute;left:0;top:0;pointer-events:auto;display:grid;gap:1px;text-align:left;border:1px solid rgba(255,255,255,.22);background:rgba(16,24,72,.5);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#EEF1FF;border-radius:12px;padding:5px 10px 6px;width:max-content;max-width:170px;transition:background .2s,border-color .2s,opacity .4s;opacity:0;visibility:hidden}
+#w-enter.inside .b-label{opacity:1;visibility:visible}
+#w-enter.inside .b-label.off,#w-enter.sky .b-label{visibility:hidden}
+.b-label .k{font-family:var(--f-mono);font-size:9.5px;letter-spacing:.1em;color:var(--peri);display:flex;gap:6px;align-items:center}
+.b-label .k i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.b-label b{font-size:13px;font-weight:600;line-height:1.25}
+.b-label em{font-family:var(--f-poem);font-size:14.5px;line-height:1.1;color:#DFE6FF;display:none}
+.b-label:hover em,.b-label:focus-visible em,.b-label.on em{display:block}
+.b-label:hover,.b-label.on{background:rgba(120,140,255,.36);border-color:#CFD9FF}
+.f-label{position:absolute;z-index:5;left:0;top:0;pointer-events:none;background:rgba(10,14,46,.9);border:1px solid rgba(240,201,106,.6);border-radius:999px;padding:4px 12px;font-size:13px;font-weight:600;white-space:nowrap;transform:translate(-50%,-150%);opacity:0;transition:opacity .15s}
+.f-label.on{opacity:1}
+.f-label span{font-weight:400;color:#B9C3F2;margin-left:6px;font-size:12px}
+
+.hud{position:absolute;z-index:6;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:6px;transition:opacity .4s}
+.hud button{width:42px;height:42px;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:rgba(16,24,72,.6);backdrop-filter:blur(6px);color:#EEF1FF;font-size:19px;display:grid;place-items:center}
+.hud button.wide{width:auto;padding:0 12px;font-size:12.5px;font-weight:600;height:36px}
+.hud button[aria-pressed="true"]{background:var(--ice);color:var(--night)}
+.hud button:hover{border-color:#fff}
+#w-enter:not(.inside) .hud,#w-enter:not(.inside) .e-discover,#w-enter:not(.inside) .e-filter{opacity:0;pointer-events:none;visibility:hidden}
+.e-discover{position:absolute;z-index:6;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));transition:opacity .4s}
+.pillbtn{display:inline-flex;align-items:center;gap:10px;height:46px;padding:0 18px;border-radius:999px;border:1px solid rgba(240,201,106,.6);background:rgba(16,24,72,.72);backdrop-filter:blur(8px);color:#fff;font-weight:600;font-size:14px;box-shadow:0 0 30px rgba(240,201,106,.16)}
+.pillbtn .spark{width:10px;height:10px;border-radius:50%;background:var(--gold);box-shadow:0 0 12px var(--gold)}
+.pillbtn:hover{background:rgba(40,52,120,.85)}
+.pillbtn:disabled{opacity:.45;cursor:not-allowed}
+.e-filter{position:absolute;z-index:6;left:50%;top:14px;transform:translateX(-50%);display:flex;gap:8px;align-items:center;background:rgba(16,24,72,.75);border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:5px 6px 5px 14px;font-size:13px;backdrop-filter:blur(8px);transition:opacity .4s;width:max-content;max-width:calc(100% - 32px)}
+.e-filter button{border:0;background:var(--ice);color:var(--night);border-radius:999px;padding:4px 10px;font-weight:600;font-size:12px}
+.e-filter[hidden]{display:none}
+.caption{position:absolute;z-index:7;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(640px,calc(100% - 40px));text-align:center;pointer-events:none}
+.caption b{display:block;font-family:var(--f-display);font-weight:500;font-size:clamp(18px,2.1vw,27px);color:#fff;text-shadow:0 0 30px rgba(140,160,255,.7),0 1px 10px rgba(0,0,0,.6)}
+.caption p{margin:6px 0 0;font-family:var(--f-poem);font-style:italic;font-size:clamp(17px,1.6vw,22px);color:#DFE6FF;text-shadow:0 1px 12px rgba(0,0,0,.7)}
+.caption.in{animation:capIn 1.1s ease both}
+@keyframes capIn{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
+.skip{position:absolute;z-index:8;right:max(16px,env(safe-area-inset-right,0px));top:16px;border:1px solid rgba(255,255,255,.35);background:rgba(16,24,72,.65);color:#fff;border-radius:999px;padding:7px 14px;font-size:12.5px;font-weight:600}
+.bedcard{position:absolute;z-index:7;left:max(16px,env(safe-area-inset-left,0px));top:16px;width:min(380px,calc(100% - 32px));max-height:calc(100% - 100px);overflow:auto;border-radius:20px;padding:16px 18px;background:linear-gradient(160deg,rgba(40,48,120,.72),rgba(20,26,80,.72));border:1px solid rgba(255,255,255,.28);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);display:grid;gap:8px;box-shadow:0 20px 60px rgba(0,0,20,.35);animation:cardIn .5s ease both}
+@keyframes cardIn{from{opacity:0;transform:translateY(8px)}}
+.bedcard .k{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.1em;color:var(--peri)}
+.bedcard h3{margin:0;font-family:var(--f-display);font-weight:500;font-size:21px;line-height:1.15;padding-right:40px}
+.bedcard .line{font-family:var(--f-poem);font-style:italic;font-size:19px;color:#fff;margin:0}
+.bedcard ul{list-style:none;margin:2px 0 0;padding:0;display:grid;gap:6px}
+.bedcard li button{width:100%;text-align:left;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);border-radius:12px;padding:7px 10px;color:#EEF1FF;display:grid;gap:1px}
+.bedcard li button:hover{border-color:#fff}
+.bedcard li b{font-size:12.5px}
+.bedcard li i{font-family:var(--f-poem);font-size:15.5px;line-height:1.2;color:#DFE6FF}
+.bedcard .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.bedcard .row button{border:0;border-radius:999px;padding:8px 14px;font-weight:600;font-size:13px;background:var(--ice);color:var(--night)}
+.bedcard .row button.alt{background:transparent;color:var(--ice);border:1px solid rgba(255,255,255,.4)}
+.bedcard .x{position:absolute;right:10px;top:10px;color:#fff}
+.nogl{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center}
+.nogl div{max-width:460px;display:grid;gap:12px;justify-items:center}
+
+/* ---------- shared: buttons, wish card ---------- */
+.x{width:38px;height:38px;border-radius:50%;border:1px solid currentColor;opacity:.75;background:transparent;display:grid;place-items:center;color:inherit;flex:0 0 auto}
+.x:hover{opacity:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border-radius:999px;border:1px solid currentColor;background:transparent;font-weight:600;font-size:13.5px;white-space:nowrap}
+.btn.solid{background:var(--ice);color:var(--night);border-color:var(--ice)}
+.btn.gold{background:var(--gold);color:var(--gold-ink);border-color:var(--gold)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+#wish{position:absolute;z-index:70;right:max(16px,env(safe-area-inset-right,0px));top:calc(var(--nav-h) + 14px);bottom:calc(16px + env(safe-area-inset-bottom,0px));width:min(410px,calc(100% - 32px));perspective:1400px;pointer-events:none}
+#wish[hidden]{display:none}
+#wish .card{pointer-events:auto;height:100%;display:flex;flex-direction:column;border-radius:24px;overflow:hidden;color:var(--paper-ink);background:linear-gradient(180deg,#FFFDF7,#F4EEDF);border:1px solid #fff;box-shadow:0 30px 80px rgba(8,10,40,.45);transform-origin:left center;animation:flip .75s cubic-bezier(.2,.8,.2,1)}
+@keyframes flip{from{transform:rotateY(-82deg);opacity:0}to{transform:none;opacity:1}}
+#wish .top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 16px 0}
+#wish .body{padding:4px 22px 20px;overflow:auto;min-height:0;flex:1}
+#wish .fl{display:block;width:170px;height:200px;margin:2px auto 0}
+.tagchip{display:inline-flex;align-items:center;gap:6px;font-family:var(--f-mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;border:1px solid var(--paper-line);border-radius:999px;padding:3px 9px;color:var(--paper-muted)}
+.tagchip i{width:8px;height:8px;border-radius:50%}
+.tagchip.mine{border-color:#C9A13A;color:#8A6A12}
+#wish .who{font-family:var(--f-poem);font-weight:600;font-size:36px;line-height:1.02;margin:8px 0 2px;overflow-wrap:anywhere}
+#wish .meta{color:var(--paper-muted);font-size:13.5px;margin:0 0 4px;overflow-wrap:anywhere}
+#wish .tags{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 14px}
+#wish .lab{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:#7A5AA8;margin:0 0 6px}
+#wish .text{font-family:var(--f-poem);font-style:italic;font-size:28px;line-height:1.24;margin:0 0 18px;overflow-wrap:anywhere;white-space:pre-wrap}
+#wish .acts{display:flex;gap:8px;flex-wrap:wrap}
+#wish .btn{color:var(--paper-ink)}
+#wish .btn.ink{background:var(--paper-ink);color:var(--paper);border-color:var(--paper-ink)}
+#wish .confirm{margin-top:12px;padding:10px 12px;border-radius:12px;background:#FBE9E9;color:#7A2A2A;font-size:13px;display:grid;gap:8px}
+
+.toast{position:absolute;z-index:90;left:50%;top:calc(var(--nav-h) + 12px);transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);padding:10px 16px;border-radius:12px;background:#151A48;color:#fff;border:1px solid rgba(255,255,255,.2);font-size:13.5px;text-align:center;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.on{opacity:1}
+#planted{position:absolute;z-index:75;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(540px,calc(100% - 32px));padding:18px 20px;border-radius:20px;background:linear-gradient(160deg,#1B2160,#11163F);border:1px solid rgba(240,201,106,.55);box-shadow:0 0 50px rgba(240,201,106,.18);display:grid;gap:10px;color:#fff;animation:plIn .5s ease both}
+@keyframes plIn{from{opacity:0;transform:translate(-50%,10px)}}
+#planted p{margin:0}
+#planted .big{font-family:var(--f-poem);font-style:italic;font-size:30px;line-height:1.1}
+#planted .note{color:#B9C3F2;font-size:13px}
+#planted .acts{display:flex;gap:8px;flex-wrap:wrap}
+
+/* ---------- II · PLANT ---------- */
+#w-plant{overflow:auto;color:var(--glass-ink);background:linear-gradient(180deg,#DCE3FF 0%,#ECE6FF 40%,#F6F2FF 75%,#FFFFFF 100%)}
+.p-bg{position:absolute;inset:0;pointer-events:none;overflow:hidden;
+  background:radial-gradient(50% 35% at 20% 15%,rgba(166,227,200,.4),transparent 70%),radial-gradient(45% 35% at 85% 20%,rgba(244,182,204,.4),transparent 70%),radial-gradient(60% 40% at 50% 100%,rgba(201,184,255,.4),transparent 70%)}
+.p-bg svg{position:absolute;inset:0;width:100%;height:100%;opacity:.5}
+.p-wrap{position:relative;max-width:1400px;margin:0 auto;padding:22px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
+.p-head{display:flex;align-items:end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:16px}
+.p-head h2{margin:0;font-family:var(--f-poem);font-style:italic;font-weight:500;font-size:clamp(36px,4.4vw,62px);line-height:1;color:#3D4590}
+.p-head h2:focus{outline:none}
+.p-head p{margin:6px 0 0;color:var(--glass-muted);max-width:56ch}
+.p-head .demo{font-size:12px;color:var(--glass-muted);max-width:38ch;text-align:right}
+.bench{display:grid;grid-template-columns:230px minmax(0,1fr) minmax(320px,420px);gap:16px;align-items:start}
+.rail{position:sticky;top:12px;display:grid;gap:8px;list-style:none;margin:0;padding:0}
+.rail button{width:100%;display:grid;grid-template-columns:40px 1fr;gap:10px;align-items:center;text-align:left;border:1px solid var(--glass-line);background:rgba(255,255,255,.65);border-radius:16px;padding:10px 12px;color:var(--glass-ink);transition:border-color .2s,background .2s}
+.rail button:hover:not(:disabled){border-color:#6F7CF0}
+.rail button:disabled{opacity:.5;cursor:not-allowed}
+.rail .n{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-family:var(--f-display);font-weight:500;font-size:13px;background:#fff;border:1px solid var(--glass-line);color:#6F7CF0}
+.rail b{display:block;font-size:14px}
+.rail .s{display:block;font-size:12px;color:var(--glass-muted);line-height:1.3}
+.rail button[aria-current="step"]{background:#6F7CF0;border-color:#6F7CF0;color:#fff}
+.rail button[aria-current="step"] .s{color:#E6E9FF}
+.rail button[aria-current="step"] .n{background:#fff;color:#6F7CF0}
+.rail button.done .n{background:#6F7CF0;color:#fff;border-color:#6F7CF0}
+.stage{position:sticky;top:12px;border-radius:28px;overflow:hidden;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.2));border:1px solid #fff;box-shadow:0 30px 70px rgba(100,110,200,.18)}
+.stage svg{width:100%;height:auto;max-height:calc(100vh - var(--nav-h) - 120px);min-height:360px;display:block}
+.stage .cap{position:relative;margin:-6px 0 0;padding-bottom:16px !important;text-align:center;font-family:var(--f-poem);font-style:italic;font-size:21px;color:#3D4590;pointer-events:none;padding:0 16px}
+.grow-in{animation:growIn .9s cubic-bezier(.2,1.3,.4,1) both;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes growIn{from{transform:scale(.2);opacity:0}to{transform:none;opacity:1}}
+.seedglow{animation:seedPulse 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes seedPulse{50%{transform:scale(1.08)}}
+.dossier{background:rgba(255,255,255,.85);border:1px solid #fff;border-radius:24px;box-shadow:0 20px 50px rgba(100,110,200,.14);display:flex;flex-direction:column;min-width:0}
+.dossier .dh{padding:18px 20px 6px}
+.dossier .dh .k{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.12em;color:#6F7CF0}
+.dossier .dh h3{margin:4px 0 0;font-family:var(--f-poem);font-style:italic;font-weight:600;font-size:32px;line-height:1.05;color:#2A2F63}
+.dossier .dh p{margin:6px 0 0;color:var(--glass-muted);font-size:14px}
+.dossier .db{padding:10px 20px 16px;display:grid;gap:14px}
+.dossier .df{padding:14px 20px;border-top:1px solid var(--glass-line);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.dossier .btn{color:var(--glass-ink)}
+.dossier .btn.go{background:#6F7CF0;color:#fff;border-color:#6F7CF0}
+.fld{display:grid;gap:6px}
+.fld label,.lbl,fieldset legend{font-size:12.5px;font-weight:600;color:var(--glass-muted)}
+fieldset{border:0;margin:0;padding:0;display:grid;gap:8px;min-width:0}
+fieldset legend{margin-bottom:8px;padding:0}
+.fld input,.fld textarea{width:100%;border-radius:12px;border:1px solid var(--glass-line);background:#fff;padding:11px 13px;font-size:16px;color:var(--glass-ink)}
+.fld textarea{min-height:120px;resize:vertical;font-family:var(--f-poem);font-size:23px;line-height:1.28}
+.fld input:focus,.fld textarea:focus{outline:none;border-color:#6F7CF0;box-shadow:0 0 0 3px rgba(111,124,240,.18)}
+.fld [aria-invalid="true"]{border-color:#D0505E}
+.err{color:#B3263A;font-size:13px;margin:0}
+.err:empty{display:none}
+.counter{font-family:var(--f-mono);font-size:11.5px;color:var(--glass-muted);text-align:right;margin-top:-2px}
+.counter.near{color:#B07A12}
+.cards{display:grid;gap:8px}
+.cards.roles{grid-template-columns:repeat(3,minmax(0,1fr))}
+.opt{position:relative;display:block}
+.opt input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;width:100%;height:100%}
+.opt > span{display:grid;gap:3px;height:100%;padding:10px 12px;border-radius:14px;border:1px solid var(--glass-line);background:#fff;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.opt input:checked + span{border-color:#6F7CF0;box-shadow:0 0 0 2px #6F7CF0 inset;background:#F3F4FF}
+.opt input:focus-visible + span{outline:2px solid #6F7CF0;outline-offset:2px}
+.opt b{font-size:13.5px}
+.opt small{font-size:12px;color:var(--glass-muted);line-height:1.35}
+.bedopt > span{grid-template-columns:30px 1fr auto;align-items:center;column-gap:10px}
+.bedopt .bd{width:30px;height:30px;border-radius:50%;display:grid;place-items:center}
+.bedopt em{font-style:normal;font-family:var(--f-mono);font-size:11px;color:var(--glass-muted)}
+.bedopt i{grid-column:2/-1;font-family:var(--f-poem);font-size:15px;color:#4C5390;margin-top:-2px}
+.shapes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.shapes .opt > span{justify-items:center;text-align:center;font-size:12px;font-weight:600}
+.shapes svg{width:52px;height:52px}
+.colors{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.centers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.colors .opt > span,.centers .opt > span{justify-items:center;text-align:center;font-size:11.5px;font-weight:600;padding:8px 4px}
+.sw{width:26px;height:26px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--glass-line)}
+input[type=range]{width:100%;accent-color:#6F7CF0}
+.starters{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.starters button{border:1px dashed rgba(111,124,240,.55);background:transparent;color:#4C5390;border-radius:999px;padding:5px 11px;font-family:var(--f-poem);font-style:italic;font-size:15px}
+.starters button:hover{background:#F3F4FF}
+.review dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px}
+.review dt{font-size:12px;color:var(--glass-muted);font-weight:600}
+.review dd{margin:0;overflow-wrap:anywhere}
+.review .w{font-family:var(--f-poem);font-style:italic;font-size:24px;line-height:1.28;margin:8px 0 0;overflow-wrap:anywhere;white-space:pre-wrap}
+.hold{position:relative;justify-self:center;width:150px;height:150px;margin:6px 0;border-radius:50%;border:0;background:radial-gradient(circle at 35% 30%,#fff,#FFF1C6 28%,#F0C96A 64%,#C98A3A);box-shadow:0 0 0 8px rgba(240,201,106,.18),0 18px 50px rgba(200,140,40,.35);color:#3A2A10;font-weight:700;font-size:14px;display:grid;place-items:center;text-align:center;line-height:1.2;user-select:none;-webkit-user-select:none;touch-action:none;-webkit-touch-callout:none}
+.hold svg{position:absolute;inset:-10px;width:170px;height:170px;transform:rotate(-90deg);pointer-events:none}
+.hold svg circle{fill:none;stroke:#6F7CF0;stroke-width:5;stroke-linecap:round}
+.hold small{display:block;font-weight:500;font-size:11.5px;opacity:.75;margin-top:4px}
+.hold:disabled{opacity:.6}
+.note{font-size:12.5px;color:var(--glass-muted);border-left:2px solid #6F7CF0;padding-left:10px;margin:0}
+
+/* ---------- III · HERBARIUM ---------- */
+#w-herb{overflow:auto;color:var(--paper-ink);background:var(--paper)}
+.h-bg{position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(40% 30% at 12% 10%,rgba(201,184,255,.35),transparent 70%),radial-gradient(35% 28% at 90% 18%,rgba(166,227,200,.35),transparent 70%),radial-gradient(45% 30% at 70% 95%,rgba(244,182,204,.3),transparent 70%)}
+.h-grain{position:absolute;inset:0;pointer-events:none;opacity:.35;mix-blend-mode:multiply;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .55 0 0 0 0 .5 0 0 0 0 .45 0 0 0 .35 0'/></filter><rect width='180' height='180' filter='url(%23n)'/></svg>")}
+.h-wrap{position:relative;z-index:1;max-width:1400px;margin:0 auto;padding:26px max(16px,env(safe-area-inset-right,0px)) 50px max(16px,env(safe-area-inset-left,0px))}
+.h-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px 40px;align-items:end}
+.h-head h2{margin:0;font-family:var(--f-poem);font-style:italic;font-weight:500;font-size:clamp(40px,5vw,72px);line-height:.95}
+.h-head h2:focus{outline:none}
+.h-head p{margin:8px 0 0;color:var(--paper-muted);max-width:52ch}
+.atlas{display:grid;gap:8px}
+.atlas .t{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--paper-muted)}
+.atlas .bar{display:flex;height:46px;border-radius:12px;overflow:hidden;border:1px solid var(--paper-line);background:#fff}
+.atlas .bar button{border:0;min-width:0;padding:0 6px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:#2A2440;white-space:nowrap;overflow:hidden;transition:filter .2s}
+.atlas .bar button:hover{filter:brightness(.94)}
+.atlas .bar button[aria-pressed="true"]{box-shadow:inset 0 -4px 0 #2A2440}
+.atlas .keys{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--paper-muted)}
+.atlas .keys span{display:inline-flex;gap:6px;align-items:center}
+.atlas .keys i{width:9px;height:9px;border-radius:50%}
+.h-tools{position:sticky;top:0;z-index:5;margin:22px 0 18px;padding:10px 12px;border-radius:16px;background:rgba(246,241,230,.94);backdrop-filter:blur(10px);border:1px solid var(--paper-line);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.h-tools input,.h-tools select{height:38px;border-radius:10px;border:1px solid var(--paper-line);background:#fff;padding:0 12px;color:var(--paper-ink);min-width:0}
+.h-tools input{width:200px}
+.h-tools select{max-width:200px}
+.h-tools .btn{height:38px;color:var(--paper-ink);border-color:var(--paper-line)}
+.h-tools .count{margin-left:auto;font-family:var(--f-mono);font-size:12px;color:var(--paper-muted);font-variant-numeric:tabular-nums}
+.bedchips{display:flex;gap:6px;flex-wrap:wrap}
+.bedchips button{border:1px solid var(--paper-line);background:#fff;border-radius:999px;padding:6px 11px;font-size:12.5px;font-weight:600;color:var(--paper-ink);display:inline-flex;gap:6px;align-items:center}
+.bedchips button i{width:9px;height:9px;border-radius:50%}
+.bedchips button[aria-pressed="true"]{background:var(--paper-ink);color:var(--paper);border-color:var(--paper-ink)}
+.sheets{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:24px 18px;list-style:none;margin:0;padding:0}
+.sheet{position:relative;width:100%;text-align:left;border:0;padding:16px 16px 14px;background:linear-gradient(180deg,#FFFDF8,#FBF6EA);color:var(--paper-ink);border-radius:4px;box-shadow:0 1px 0 rgba(0,0,0,.04),0 14px 30px rgba(80,60,40,.12);display:grid;gap:8px;transition:transform .3s cubic-bezier(.2,1.2,.4,1),box-shadow .3s;transform:rotate(var(--rot,0deg))}
+.sheet:hover,.sheet:focus-visible{transform:rotate(0) translateY(-4px);box-shadow:0 22px 40px rgba(80,60,40,.18)}
+.sheet::before,.sheet::after{content:"";position:absolute;width:56px;height:18px;background:rgba(240,226,190,.8);box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.sheet::before{left:-10px;top:12px;transform:rotate(-38deg)}
+.sheet::after{right:-10px;bottom:16px;transform:rotate(-38deg)}
+.sheet.mine::before,.sheet.mine::after{background:rgba(240,201,106,.8)}
+.sheet .pressed{display:block;width:100%;height:190px;filter:saturate(.85) contrast(1.02)}
+.sheet .lbl{border:1px solid var(--paper-line);border-radius:3px;padding:8px 10px;background:#fff;display:grid;gap:2px}
+.sheet .no{display:flex;justify-content:space-between;font-family:var(--f-mono);font-size:10px;letter-spacing:.08em;color:var(--paper-muted)}
+.sheet .nm{font-family:var(--f-poem);font-weight:600;font-size:22px;line-height:1.05;overflow-wrap:anywhere}
+.sheet .mt{font-size:12px;color:var(--paper-muted);display:flex;gap:6px;align-items:center}
+.sheet .mt i{width:8px;height:8px;border-radius:50%;display:inline-block;flex:0 0 auto}
+.sheet .ws{font-family:var(--f-poem);font-style:italic;font-size:17.5px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.h-empty{display:grid;justify-items:center;gap:12px;padding:50px 16px;text-align:center}
+.h-empty p{margin:0;font-family:var(--f-poem);font-style:italic;font-size:30px}
+.h-empty .btn{color:var(--paper-ink)}
+
+@media (max-width:1180px){ .status{display:none} }
+@media (max-width:1100px){
+  .bench{grid-template-columns:minmax(0,1fr) minmax(300px,380px)}
+  .rail{grid-column:1/-1;position:static;grid-template-columns:repeat(5,minmax(0,1fr))}
+  .rail button{grid-template-columns:1fr;justify-items:center;text-align:center;padding:8px}
+  .rail .s{display:none}
+}
+@media (max-width:820px){
+  .mark .full{display:none}
+  .tabs button{padding:7px 10px}
+  .tabs button i{display:none}
+  .navbtn .t{display:none}
+  .navbtn{padding:7px 10px}
+  .bench{grid-template-columns:minmax(0,1fr)}
+  .stage{position:relative;top:0}
+  .stage svg{min-height:300px;max-height:46vh}
+  .h-head{grid-template-columns:minmax(0,1fr)}
+  .h-tools input{width:100%;flex:1 1 100%}
+  .h-tools select{flex:1 1 40%;max-width:none}
+  .h-tools .count{margin-left:0}
+  .cards.roles{grid-template-columns:minmax(0,1fr)}
+  .colors{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .shapes{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #wish{left:0;right:0;top:auto;bottom:0;width:auto;height:min(80%,660px)}
+  #wish .card{border-radius:24px 24px 0 0;transform-origin:center bottom;animation:sheetUp .45s cubic-bezier(.2,.8,.2,1)}
+  @keyframes sheetUp{from{transform:translateY(40px);opacity:0}}
+  .e-intro{max-width:calc(100% - 40px);top:18px}
+  .b-label{width:auto;max-width:150px;padding:5px 9px}
+  .b-label em{display:none}
+  .e-filter{top:auto;bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+  .bedcard{top:auto;bottom:calc(76px + env(safe-area-inset-bottom,0px));max-height:56%}
+  .caption{bottom:auto;top:14px}
+  .stage svg{max-height:40vh}
+  .p-head .demo{text-align:left}
+}
+@media (max-width:480px){
+  .tabs button{font-size:12px;padding:6px 9px}
+  .mark > span{display:none}
+  .pillbtn{height:42px;padding:0 14px;font-size:13px}
+  .hud .wide{display:none}
+  .hud button#zreset,.hud button#skyBtn{display:grid}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+}
+</style>
+</head>
+<body>
+
+<div id="app">
+  <header class="nav" id="nav">
+    <button class="mark" type="button" data-go="enter" aria-label="The Wishing Garden of Nations, go to the garden">
+      <svg width="24" height="24" viewBox="-12 -12 24 24" aria-hidden="true"><g fill="#C9B8FF"><ellipse cy="-6" rx="3.4" ry="5.6"/><ellipse cy="-6" rx="3.4" ry="5.6" transform="rotate(72)"/><ellipse cy="-6" rx="3.4" ry="5.6" transform="rotate(144)"/><ellipse cy="-6" rx="3.4" ry="5.6" transform="rotate(216)"/><ellipse cy="-6" rx="3.4" ry="5.6" transform="rotate(288)"/></g><circle r="3" fill="#F0C96A"/></svg>
+      <span><span class="full">The </span><b>Wishing</b> Garden<span class="full"> of Nations</span></span>
+    </button>
+    <span class="status local" id="status" role="status"></span>
+    <nav class="tabs" aria-label="Worlds">
+      <button type="button" data-go="enter" aria-current="page"><i>I</i>Garden</button>
+      <button type="button" data-go="plant"><i>II</i>Plant</button>
+      <button type="button" data-go="herb"><i>III</i>Herbarium</button>
+    </nav>
+    <button class="navbtn" type="button" id="myBtn" hidden><span class="dot" aria-hidden="true"></span><span class="t">My flower</span></button>
+  </header>
+
+  <!-- I · GARDEN -->
+  <section class="world" id="w-enter" aria-label="The garden">
+    <canvas id="gl" tabindex="0" aria-label="Three-dimensional garden. Drag to look around. Scroll, or use plus and minus, to zoom. Press N for the next flower, P for the previous one, Enter to read its wish. Every wish is also listed in the Herbarium."></canvas>
+    <div id="bedLabels"></div>
+    <div class="f-label" id="fLabel" aria-hidden="true"></div>
+    <div class="e-intro">
+      <p class="mono">LA28 Olympic &amp; Paralympic Village</p>
+      <h1>The <b>Wishing</b><br>Garden of Nations</h1>
+      <p class="t">Discover the hopes of the world’s athletes.</p>
+      <p class="core">One athlete. One flower. One wish.</p>
+    </div>
+    <div class="e-cta">
+      <button class="e-node" type="button" id="enterBtn">
+        <span class="ring" aria-hidden="true"></span><span class="ring r2" aria-hidden="true"></span><span class="ring r3" aria-hidden="true"></span>
+        <span class="core" aria-hidden="true"><svg width="34" height="34" viewBox="-12 -12 24 24"><g fill="#fff"><ellipse cy="-6" rx="3" ry="5.4"/><ellipse cy="-6" rx="3" ry="5.4" transform="rotate(72)"/><ellipse cy="-6" rx="3" ry="5.4" transform="rotate(144)"/><ellipse cy="-6" rx="3" ry="5.4" transform="rotate(216)"/><ellipse cy="-6" rx="3" ry="5.4" transform="rotate(288)"/></g><circle r="3" fill="#C98A3A"/></svg></span>
+        <span class="lbl"><b>Enter the Garden</b><i>a short flight in</i></span>
+      </button>
+      <button class="e-alt" type="button" data-go="plant">Plant a flower first</button>
+      <span class="e-note">Student concept prototype • Sample wishes are fictional</span>
+    </div>
+    <div class="e-filter" id="eFilter" hidden><span id="eFilterText"></span><button type="button" data-clear>Clear</button></div>
+    <div class="hud" role="group" aria-label="Garden view">
+      <button type="button" id="zin" aria-label="Zoom in">+</button>
+      <button type="button" id="zout" aria-label="Zoom out">&minus;</button>
+      <button type="button" class="wide" id="zreset">Reset view</button>
+      <button type="button" class="wide" id="skyBtn" aria-pressed="false">Constellations</button>
+    </div>
+    <div class="e-discover"><button class="pillbtn" type="button" id="discover"><span class="spark" aria-hidden="true"></span>Discover a Wish</button></div>
+  </section>
+
+  <!-- II · PLANT -->
+  <section class="world" id="w-plant" hidden aria-labelledby="plantH">
+    <div class="p-bg" aria-hidden="true"><svg preserveAspectRatio="none" viewBox="0 0 1000 1000"><g fill="none" stroke="#9AA4E8" stroke-width="1"><path d="M0 1000 V420 Q500 -120 1000 420 V1000"/><path d="M120 1000 V470 Q500 40 880 470 V1000"/><path d="M260 1000 V520 Q500 200 740 520 V1000"/><path d="M500 0 V1000"/><path d="M0 700 H1000"/></g></svg></div>
+    <div class="p-wrap">
+      <div class="p-head">
+        <div><h2 id="plantH" tabindex="-1">The Seed Atelier</h2><p>Five stations, one flower. Your bloom grows on the bench as you go, then the Wishing Flame carries it into the garden.</p></div>
+        <p class="demo">Demo creation flow. This prototype doesn’t verify who you are, so roles are self-described.</p>
+      </div>
+      <div class="bench">
+        <ol class="rail" id="rail" aria-label="Stations"></ol>
+        <div class="stage" id="stage"></div>
+        <div class="dossier" id="dossier"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- III · HERBARIUM -->
+  <section class="world" id="w-herb" hidden aria-labelledby="herbH">
+    <div class="h-bg" aria-hidden="true"></div><div class="h-grain" aria-hidden="true"></div>
+    <div class="h-wrap">
+      <div class="h-head">
+        <div><p class="mono" style="color:var(--paper-muted);margin:0 0 8px">Every flower, pressed and labelled</p><h2 id="herbH" tabindex="-1">Herbarium of Wishes</h2><p>The garden’s archive. Search by athlete name, filter by nation, sport or bed, and open any specimen to read its wish.</p></div>
+        <div class="atlas"><span class="t">What the garden wishes for</span><div class="bar" id="atlasBar" role="group" aria-label="Wishes by bed. Select a bed to filter."></div><div class="keys" id="atlasKeys"></div></div>
+      </div>
+      <div class="h-tools" role="search">
+        <label class="sr" for="q">Search by athlete name</label><input id="q" type="search" placeholder="Search by name" autocomplete="off">
+        <label class="sr" for="fNation">Nation or delegation</label><select id="fNation"></select>
+        <label class="sr" for="fSport">Sport</label><select id="fSport"></select>
+        <div class="bedchips" id="bedChips" role="group" aria-label="Bed"></div>
+        <button class="btn" type="button" data-clear id="clearBtn">Clear filters</button>
+        <span class="count" id="hCount" aria-live="polite"></span>
+      </div>
+      <ul class="sheets" id="sheets"></ul>
+    </div>
+  </section>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <aside id="wish" hidden aria-label="Wish"></aside>
+</div>
+
+<script>
+(() => {
+"use strict";
+/* =========================================================
+   Basics
+   ========================================================= */
+const $ = (s, r = document) => r.querySelector(s);
+const RMQ = matchMedia("(prefers-reduced-motion: reduce)");
+let reduce = RMQ.matches; try { RMQ.addEventListener("change", e => { reduce = e.matches; }); } catch (e) {}
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const easeOut = t => 1 - Math.pow(1 - t, 3);
+function hash(str) { let h = 2166136261; for (const ch of String(str)) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+function rng(seed) { let s = seed >>> 0 || 1; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function mix(a, b, t) { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); const A = p(a), B = p(b); return "#" + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, "0")).join(""); }
+const fold = s => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+function halton(i, b) { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; }
+let toastT = 0;
+function toast(msg, ms = 2800) { const t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), ms); }
+
+/* =========================================================
+   Vocabulary
+   ========================================================= */
+const SHAPES = { poppy: "Poppy", daisy: "Daisy", lotus: "Lotus", lily: "Star lily" };
+const PETALS = { lavender: ["Lavender", "#C8B5F0"], mint: ["Mint", "#A6E3C8"], pink: ["Soft pink", "#F4B6CC"], blue: ["Pale blue", "#A9CFF2"], ivory: ["Warm ivory", "#F3E7CF"], gold: ["Dawn gold", "#F2D48A"] };
+const CENTERS = { gold: ["Gold", "#E8B547"], plum: ["Plum", "#6E4479"], cream: ["Cream", "#FFF4DA"] };
+const BEDS = {
+  peace: { n: "I", name: "Peace", line: "A world without war or fear.", color: "#C8B5F0" },
+  family: { n: "II", name: "Family & Home", line: "The people and places that carry us.", color: "#F4B6CC" },
+  access: { n: "III", name: "Access & Inclusion", line: "Room for every body and every dream.", color: "#A9CFF2" },
+  kindness: { n: "IV", name: "Friendship & Kindness", line: "Rivals on the field, friends for life.", color: "#F2D48A" },
+  earth: { n: "V", name: "Earth & Water", line: "Clean water, living oceans, green ground.", color: "#A6E3C8" }
+};
+const BED_KEYS = Object.keys(BEDS);
+const ROLES = { athlete: ["Athlete", "Olympic or Paralympic athlete"], staff: ["Coach or team staff", "You travel with a delegation"], visitor: ["Visitor", "A guest in the village or online"] };
+const SHAPE_KEYS = Object.keys(SHAPES), PETAL_KEYS = Object.keys(PETALS), CENTER_KEYS = Object.keys(CENTERS);
+const PATHS = {
+  poppy: "M0 0 C 30 -6 38 -40 0 -46 C -38 -40 -30 -6 0 0Z",
+  daisy: "M0 -7 C 5 -16 5 -40 0 -46 C -5 -40 -5 -16 0 -7Z",
+  lotus: "M0 0 C 16 -12 14 -36 0 -48 C -14 -36 -16 -12 0 0Z",
+  lily: "M0 0 C 12 -10 9 -34 2 -52 Q 0 -56 -2 -52 C -9 -34 -12 -10 0 0Z"
+};
+const DEFAULT_AP = { shape: "lotus", petal: "lavender", center: "gold", glow: .6 };
+const validAp = a => !!a && typeof a === "object" && !!SHAPES[a.shape] && !!PETALS[a.petal] && !!CENTERS[a.center] && typeof a.glow === "number" && isFinite(a.glow) && a.glow >= 0 && a.glow <= 1;
+
+/* ---------- the ONE flower renderer (head at 0,0; optional stem to 0,120) ---------- */
+function ring(d, n, off, sc, fill, extra = "") { let s = ""; for (let i = 0; i < n; i++) s += `<path d="${d}" fill="${fill}" transform="rotate(${(off + i * 360 / n).toFixed(1)}) scale(${sc})" ${extra}/>`; return s; }
+function dots(n, r, size, fill, off = 0) { let s = ""; for (let i = 0; i < n; i++) { const a = (off + i / n) * Math.PI * 2; s += `<circle cx="${(Math.cos(a) * r).toFixed(1)}" cy="${(Math.sin(a) * r).toFixed(1)}" r="${size}" fill="${fill}"/>`; } return s; }
+function renderFlower(ap, pfx, opt = {}) {
+  const c = PETALS[ap.petal][1], cc = CENTERS[ap.center][1], g = ap.glow;
+  const F = `url(#${pfx}pg)`, F2 = `url(#${pfx}pl)`;
+  const defs = `<defs><radialGradient id="${pfx}pg" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="52"><stop offset="0" stop-color="${mix(c, "#3a2450", .45)}"/><stop offset=".5" stop-color="${c}"/><stop offset="1" stop-color="${mix(c, "#ffffff", .5)}"/></radialGradient><radialGradient id="${pfx}pl" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="40"><stop offset="0" stop-color="${mix(c, "#3a2450", .25)}"/><stop offset=".6" stop-color="${mix(c, "#ffffff", .25)}"/><stop offset="1" stop-color="${mix(c, "#ffffff", .7)}"/></radialGradient><radialGradient id="${pfx}gl"><stop offset="0" stop-color="${mix(c, "#ffffff", .4)}" stop-opacity=".95"/><stop offset=".45" stop-color="${c}" stop-opacity=".35"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient></defs>`;
+  const edge = `stroke="${mix(c, "#2a1838", .45)}" stroke-opacity=".3" stroke-width=".8"`;
+  let p = "";
+  if (ap.shape === "poppy") p = ring(PATHS.poppy, 5, 0, 1, F, edge) + ring(PATHS.poppy, 5, 36, .62, F2, edge) + `<circle r="11.5" fill="${mix(cc, "#1d1228", .55)}"/><circle r="7.5" fill="${cc}"/>` + dots(10, 14, 1.7, mix(cc, "#1d1228", .45));
+  else if (ap.shape === "daisy") p = ring(PATHS.daisy, 18, 0, 1, F, edge) + ring(PATHS.daisy, 18, 10, .78, F2, 'opacity=".92"') + `<circle r="12.5" fill="${cc}"/>` + dots(14, 8.5, 1.4, mix(cc, "#000000", .28)) + dots(7, 4, 1.2, mix(cc, "#ffffff", .45), .07);
+  else if (ap.shape === "lotus") p = ring(PATHS.lotus, 8, 0, 1, F, edge) + ring(PATHS.lotus, 8, 22.5, .74, F2, edge) + ring(PATHS.lotus, 4, 45, .46, mix(c, "#ffffff", .62)) + `<circle r="6.5" fill="${cc}"/>` + dots(6, 3.2, 1, mix(cc, "#ffffff", .5));
+  else {
+    p = ring(PATHS.lily, 6, 0, 1, F, edge);
+    for (let i = 0; i < 6; i++) p += `<path d="M0 -6 L0 -44" stroke="${mix(c, cc, .55)}" stroke-width="1.2" stroke-opacity=".6" transform="rotate(${i * 60})"/>`;
+    for (let i = 0; i < 6; i++) p += `<g transform="rotate(${i * 60 + 30})"><path d="M0 0 L0 -24" stroke="${mix(cc, "#ffffff", .25)}" stroke-width="1.1"/><ellipse cy="-25.5" rx="1.9" ry="3.2" fill="${cc}"/></g>`;
+    p += `<circle r="5" fill="${cc}"/>`;
+  }
+  const glow = `<circle r="${(64 + 34 * g).toFixed(0)}" fill="url(#${pfx}gl)" opacity="${(0.1 + 0.8 * g).toFixed(2)}"/>`;
+  const stem = opt.stem ? `<path d="M0 8 C 7 44 -9 82 0 120" fill="none" stroke="${opt.stemColor || "#6FA58C"}" stroke-width="3.4" stroke-linecap="round"/><path d="M1 74 C 16 60 32 62 42 52 C 34 72 18 80 1 80Z" fill="${opt.leaf || "#5C977C"}"/><path d="M-1 94 C -16 84 -30 86 -40 78 C -32 96 -16 101 -1 99Z" fill="${opt.leaf2 || "#4F8A70"}"/>` : "";
+  return `${defs}${stem}<g>${glow}${p}</g>`;
+}
+const mini = (ap, pfx) => `<svg viewBox="-60 -60 120 120" aria-hidden="true" focusable="false">${renderFlower(ap, pfx)}</svg>`;
+
+/* =========================================================
+   Data: fictional sample profiles + shared / local plantings
+   ========================================================= */
+const SEEDS = [
+  ["Amara Osei", "Ghana", "Athletics", "access", "I wish every child had a safe place to run and play."],
+  ["Lucía Fernández", "Argentina", "Field hockey", "access", "I wish every girl could feel free to pursue what she loves."],
+  ["Kenji Watanabe", "Japan", "Sport climbing", "kindness", "I wish we valued kindness as much as success."],
+  ["Inès Moreau", "France", "Wheelchair fencing", "access", "I wish every stadium, school and street were built for every body."],
+  ["Tariq Haddad", "Jordan", "Taekwondo", "peace", "I wish children everywhere could grow up without war."],
+  ["Mele Fifita", "Tonga", "Rowing", "earth", "I wish the ocean around my islands stays blue for my grandchildren."],
+  ["Sofia Lindqvist", "Sweden", "Para swimming", "access", "I wish people saw what we can do before they see what we can't."],
+  ["Diego Ramírez", "Mexico", "Diving", "family", "I wish every family could cheer for their kids without worrying about the cost."],
+  ["Priya Nair", "India", "Badminton", "earth", "I wish everyone had access to clean water."],
+  ["Jonas Becker", "Germany", "Goalball", "kindness", "I wish we listened to each other the way we listen for the ball."],
+  ["Hana Kim", "Republic of Korea", "Boccia", "kindness", "I wish no one ever had to wait alone."],
+  ["Mateus Costa", "Brazil", "Skateboarding", "family", "I wish every neighborhood had somewhere to skate and dream."],
+  ["Olusegun Adeyemi", "Nigeria", "Wrestling", "kindness", "I wish we could be rivals for six minutes and friends for life."],
+  ["Elena Petrova", "Bulgaria", "Rhythmic gymnastics", "family", "I wish every grandmother who sewed a costume could see it on a world stage."],
+  ["Rangi Parata", "New Zealand", "Rugby sevens", "kindness", "Kia kaha. I wish everyone felt strong enough to ask for help."],
+  ["Fatima Zahra El Amrani", "Morocco", "Boxing", "access", "I wish girls everywhere were told they belong in the ring."],
+  ["Liam O'Connor", "Ireland", "Para cycling", "peace", "I wish the roads were safe for every kind of rider."],
+  ["Nasrin Karimi", "Refugee Olympic Team", "Judo", "peace", "I wish everyone forced to leave home finds a door that opens."],
+  ["Carlos Mendoza", "Colombia", "BMX racing", "peace", "Ojalá que los niños de mi barrio sueñen sin miedo."],
+  ["Leilani Kahale", "United States", "Surfing", "earth", "I wish we treated the ocean like family, because it is."],
+  ["Yusuf Demir", "Türkiye", "Sitting volleyball", "kindness", "I wish kindness were as contagious as laughter."],
+  ["Chen Yu", "People's Republic of China", "Table tennis", "family", "I wish every child had a teacher who believed in them."],
+  ["Mariam Abebe", "Ethiopia", "Marathon", "earth", "I wish the forests that shade our training roads grow forever."],
+  ["Aisha Diallo", "Senegal", "Para athletics", "family", "I wish my little sister grows up knowing there is no limit on her dreams."]
+];
+const seedRecs = SEEDS.map((s, i) => {
+  const r = rng(hash("seed" + i));
+  return { id: "seed-" + String(i + 1).padStart(2, "0"), no: i + 1, name: s[0], nation: s[1], sport: s[2], bed: s[3], wish: s[4], role: "athlete",
+    appearance: { shape: SHAPE_KEYS[Math.floor(r() * 4)], petal: PETAL_KEYS[Math.floor(r() * 6)], center: CENTER_KEYS[Math.floor(r() * 3)], glow: Math.round((.4 + r() * .55) * 100) / 100 },
+    createdAt: "2028-07-14T00:00:" + String(i).padStart(2, "0") + ".000Z", kind: "demo" };
+});
+const S = { world: "enter", db: null, user: null, myId: null, isOwner: false, mode: "connecting", canWrite: null, remote: new Map(), localMine: null, filt: { q: "", nation: "", sport: "", bed: "" } };
+const LKEY = "wgn2.mine.v1", DKEY = "wgn2.draft.v1";
+const storeOK = (() => { try { const k = "__wgn2"; localStorage.setItem(k, "1"); localStorage.removeItem(k); return true; } catch (e) { return false; } })();
+function cleanStr(v, max) { if (typeof v !== "string") return null; const t = v.trim(); return t && t.length <= max ? t : null; }
+function validBody(b) {
+  if (!b || typeof b !== "object") return null;
+  const name = cleanStr(b.name, 60), nation = cleanStr(b.nation, 60), sport = cleanStr(b.sport, 60), wish = cleanStr(b.wish, 200);
+  if (!name || !nation || !sport || !wish || !BEDS[b.bed] || !ROLES[b.role] || !validAp(b.appearance)) return null;
+  const createdAt = typeof b.createdAt === "string" && !isNaN(Date.parse(b.createdAt)) ? b.createdAt : "2028-07-15T00:00:00.000Z";
+  const a = b.appearance;
+  return { name, nation, sport, wish, bed: b.bed, role: b.role, appearance: { shape: a.shape, petal: a.petal, center: a.center, glow: a.glow }, createdAt };
+}
+let localSkipped = false;
+function loadLocal() {
+  if (!storeOK) return null;
+  try { const raw = localStorage.getItem(LKEY); if (!raw) return null; const v = validBody(JSON.parse(raw)); if (!v) { localSkipped = true; return null; } return { ...v, id: "me-local", kind: "mine" }; }
+  catch (e) { localSkipped = true; return null; }
+}
+function visitors() {
+  const out = [];
+  if (S.mode === "shared") for (const [id, body] of S.remote) out.push({ ...body, id: "v:" + id, kind: id === S.myId ? "mine" : "visitor", docId: id });
+  if (S.localMine && !out.some(r => r.kind === "mine")) out.push(S.localMine);
+  return out.sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
+}
+let ALL = [], BYID = new Map();
+function rebuild() { const v = visitors(); v.forEach((r, i) => { r.no = SEEDS.length + i + 1; }); ALL = seedRecs.concat(v); BYID = new Map(ALL.map(r => [r.id, r])); layout(); }
+const mine = () => ALL.find(r => r.kind === "mine") || null;
+
+/* ---------- garden layout: five petal beds radiating from the flame ---------- */
+const bedAngle = k => -Math.PI / 2 + k * 2 * Math.PI / 5;
+const POS = new Map();
+function layout() {
+  POS.clear();
+  BED_KEYS.forEach((bk, k) => {
+    ALL.filter(r => r.bed === bk).forEach((r, i) => {
+      const u = halton(i + 3, 2), v = halton(i + 3, 3);
+      const rad = 8.5 + 16 * u;
+      const hw = Math.sin(Math.PI * clamp((rad - 6) / 21, 0, 1)) * 5.6 + .5;
+      const a = bedAngle(k) + ((v - .5) * 2 * hw * .82) / rad;
+      POS.set(r.id, { x: Math.cos(a) * rad, z: Math.sin(a) * rad, h: 1.5 + (hash(r.id) % 70) / 100 });
+    });
+  });
+}
+
+/* ---------- filters ---------- */
+const matches = r => (!S.filt.q || fold(r.name).includes(fold(S.filt.q))) && (!S.filt.nation || r.nation === S.filt.nation) && (!S.filt.sport || r.sport === S.filt.sport) && (!S.filt.bed || r.bed === S.filt.bed);
+const anyFilter = () => !!(S.filt.q || S.filt.nation || S.filt.sport || S.filt.bed);
+const filtered = () => ALL.filter(matches);
+function clearFilters() { S.filt = { q: "", nation: "", sport: "", bed: "" }; $("#q").value = ""; onData(); }
+document.addEventListener("click", e => { if (e.target.closest("[data-clear]")) { clearFilters(); toast("Filters cleared."); } });
+
+/* =========================================================
+   Shared garden (db) with a local fallback
+   ========================================================= */
+function setStatus() {
+  const st = $("#status"); const n = ALL.length;
+  if (S.mode === "shared") { st.className = "status"; st.innerHTML = `<i aria-hidden="true"></i><span>Shared garden · ${n} flowers</span>`; st.title = "Live: everyone who opens this page sees the same garden."; }
+  else if (S.mode === "connecting") { st.className = "status local"; st.innerHTML = `<i aria-hidden="true"></i><span>Connecting…</span>`; st.title = ""; }
+  else { st.className = "status local"; st.innerHTML = `<i aria-hidden="true"></i><span>${storeOK ? "This browser’s garden" : "Garden for this visit"}</span>`; st.title = storeOK ? "Not connected to the shared garden here, so your flower is saved in this browser only." : "Saving isn’t available here, so your flower lasts until you refresh."; }
+}
+function goLocal() { if (S.mode === "shared") return; S.mode = "local"; rebuild(); onData(); }
+async function connect() {
+  S.localMine = loadLocal(); rebuild();
+  if (localSkipped) toast("A saved flower on this device couldn’t be read, so it was skipped.", 4200);
+  const has = window.claude && typeof window.claude.use === "function";
+  if (!has) { S.mode = "local"; rebuild(); onData(); return; }
+  setStatus();
+  const fallbackT = setTimeout(() => { if (S.mode === "connecting") goLocal(); }, 10000);
+  try {
+    const [db, user] = await Promise.all([window.claude.use("db"), window.claude.use("user")]);
+    S.db = db; S.user = user;
+    if (user) { try { S.myId = await user.id(); S.isOwner = await user.isOwner(); S.canWrite = await user.can("data.write"); } catch (e) {} }
+    if (!db) { clearTimeout(fallbackT); goLocal(); return; }
+    db.collection("flowers").onSnapshot(snap => {
+      clearTimeout(fallbackT);
+      const m = new Map(); for (const d of snap.docs) { const v = validBody(d.data()); if (v) m.set(d.id, v); }
+      S.remote = m; if (S.mode !== "local") S.mode = "shared";
+      if (S.myId && m.has(S.myId)) S.localMine = null;
+      rebuild(); onData();
+    }, () => { clearTimeout(fallbackT); if (S.mode !== "shared") goLocal(); else toast("The shared garden stopped updating. Reload the page to reconnect.", 4200); });
+  } catch (e) { clearTimeout(fallbackT); goLocal(); }
+}
+async function saveMine(body) {
+  // One write, made before any animation runs.
+  if (S.mode === "shared" && S.db && S.myId && S.canWrite !== false) {
+    try { await S.db.collection("flowers").doc(S.myId).set(body); S.remote.set(S.myId, validBody(body)); S.localMine = null; rebuild(); return "shared"; } catch (e) {}
+  }
+  S.localMine = { ...validBody(body), id: "me-local", kind: "mine" };
+  let ok = false; if (storeOK) { try { localStorage.setItem(LKEY, JSON.stringify(body)); ok = true; } catch (e) {} }
+  rebuild();
+  return ok ? "local" : "session";
+}
+
+/* =========================================================
+   World switching
+   ========================================================= */
+const WORLDS = { enter: "#w-enter", plant: "#w-plant", herb: "#w-herb" };
+function go(w, opts = {}) {
+  if (!WORLDS[w]) return;
+  S.world = w; document.body.dataset.world = w;
+  for (const [k, sel] of Object.entries(WORLDS)) $(sel).hidden = k !== w;
+  document.querySelectorAll(".tabs [data-go]").forEach(b => { if (b.dataset.go === w) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+  const pl = $("#planted"); if (pl && w !== "enter") pl.remove();
+  if (w === "plant") renderPlant(true);
+  if (w === "herb") renderHerb();
+  if (w === "enter" && G) G.resize();
+  if (!opts.keepFocus) { const h = { plant: "#plantH", herb: "#herbH" }[w]; if (h) $(h).focus({ preventScroll: true }); }
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-go]"); if (b) { closeWish(false); go(b.dataset.go); } });
+$("#myBtn").addEventListener("click", () => { const m = mine(); if (!m) return; closeWish(false); if (!matches(m)) { clearFilters(); toast("Filters cleared to show your flower."); } go("enter", { keepFocus: true }); if (G) { G.enterQuick(); G.flyTo(m.id, () => { G.ping(m.id); openWish(m.id, $("#myBtn")); }); } else openWish(m.id, $("#myBtn")); });
+
+/* =========================================================
+   Wish card (shared by all worlds)
+   ========================================================= */
+let wishOrigin = null, wishId = null;
+function openWish(id, origin) {
+  const r = BYID.get(id); if (!r) return;
+  wishOrigin = origin || document.activeElement; wishId = id;
+  const bed = BEDS[r.bed];
+  const kindChip = r.kind === "demo" ? `<span class="tagchip">Fictional demo profile</span>` : r.kind === "mine" ? `<span class="tagchip mine">Your flower</span>` : `<span class="tagchip">Planted by a visitor</span>`;
+  const canRemove = S.isOwner && r.kind === "visitor" && S.mode === "shared";
+  const el = $("#wish");
+  el.innerHTML = `<div class="card" role="dialog" aria-modal="false" aria-labelledby="wName">
+    <div class="top">${kindChip}<button class="x" type="button" data-wx aria-label="Close wish"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M1 1l12 12M13 1L1 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
+    <div class="body">
+      <svg class="fl" viewBox="-80 -84 160 214" aria-hidden="true">${renderFlower(r.appearance, "w" + hash(r.id), { stem: true })}</svg>
+      <h2 class="who" id="wName" tabindex="-1">${esc(r.name)}</h2>
+      <p class="meta">${esc(r.nation)} · ${esc(r.sport)}</p>
+      <div class="tags"><span class="tagchip"><i style="background:${bed.color}"></i>Bed ${bed.n} · ${esc(bed.name)}</span><span class="tagchip">${esc(ROLES[r.role][0])}${r.kind === "demo" ? "" : " · self-described"}</span><span class="tagchip">No. ${String(r.no).padStart(3, "0")}</span></div>
+      <p class="lab">Wish for the world</p>
+      <p class="text">“${esc(r.wish)}”</p>
+      <div class="acts">
+        <button class="btn ink" type="button" data-wfind>${S.world === "enter" ? "Find in Garden" : "See it in the Garden"}</button>
+        ${r.kind === "mine" ? `<button class="btn" type="button" data-wdl>Download My Flower</button>` : ""}
+        <button class="btn" type="button" data-wx>Close</button>
+        ${canRemove ? `<button class="btn" type="button" data-wrm style="color:#9A2A2A">Remove from garden</button>` : ""}
+      </div>
+      <div id="wConfirm"></div>
+    </div></div>`;
+  el.hidden = false;
+  if (G) G.select(id);
+  requestAnimationFrame(() => { const h = $("#wName"); if (h) h.focus({ preventScroll: true }); });
+}
+function closeWish(restore = true) {
+  const el = $("#wish"); if (el.hidden) return;
+  el.hidden = true; el.innerHTML = "";
+  if (G) G.select(null);
+  if (restore) { if (wishOrigin && document.contains(wishOrigin) && wishOrigin.getClientRects().length) wishOrigin.focus({ preventScroll: true }); else if (S.world === "enter" && $("#gl")) $("#gl").focus({ preventScroll: true }); }
+  wishOrigin = null; wishId = null;
+}
+$("#wish").addEventListener("click", async e => {
+  if (e.target.closest("[data-wx]")) closeWish();
+  else if (e.target.closest("[data-wfind]")) {
+    const id = wishId; const r = BYID.get(id); if (!r) return;
+    if (!matches(r)) { clearFilters(); toast("Filters cleared to show this flower."); }
+    if (S.world !== "enter" || innerWidth <= 820) closeWish(false);
+    if (S.world !== "enter") go("enter", { keepFocus: true });
+    if (G) { G.enterQuick(); G.flyTo(id, () => G.ping(id)); }
+  }
+  else if (e.target.closest("[data-wdl]")) downloadFlower(BYID.get(wishId));
+  else if (e.target.closest("[data-wrm]")) $("#wConfirm").innerHTML = `<div class="confirm"><span>Remove this visitor’s flower for everyone? This can’t be undone.</span><div class="acts"><button class="btn" type="button" data-wrmyes style="color:#7A2A2A">Remove</button><button class="btn" type="button" data-wrmno>Keep it</button></div></div>`;
+  else if (e.target.closest("[data-wrmno]")) $("#wConfirm").innerHTML = "";
+  else if (e.target.closest("[data-wrmyes]")) {
+    const r = BYID.get(wishId); if (!r || !r.docId || !S.db) return;
+    try { await S.db.collection("flowers").doc(r.docId).delete(); closeWish(); toast("Flower removed from the shared garden."); } catch (err) { toast("Couldn’t remove it. Only the page owner can."); }
+  }
+});
+
+/* =========================================================
+   I · GARDEN — the 3D garden
+   ========================================================= */
+let G = null;
+function initGarden() {
+  const T = window.THREE;
+  const canvas = $("#gl");
+  let renderer = null;
+  try { if (!T) throw new Error("no three"); renderer = new T.WebGLRenderer({ canvas, antialias: true }); } catch (e) { renderer = null; }
+  if (!renderer) {
+    const box = document.createElement("div"); box.className = "nogl";
+    box.innerHTML = `<div><p style="font-family:var(--f-poem);font-style:italic;font-size:30px;margin:0">The 3D garden can’t open in this browser.</p><p style="margin:0;color:#B9C3F2">Every wish is still here, pressed in the Herbarium.</p><button class="btn solid" type="button" data-go="herb">Open the Herbarium</button></div>`;
+    $("#w-enter").appendChild(box); canvas.remove(); $(".e-cta").remove(); $(".hud").remove(); $(".e-discover").remove();
+    return null;
+  }
+  renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+  renderer.setClearColor(0x0a1033, 1);
+  const scene = new T.Scene();
+  scene.fog = new T.FogExp2(0x101845, 0.0105);
+  const camera = new T.PerspectiveCamera(48, 1, .1, 900);
+
+  function radialTex(stops, size = 128) {
+    const c = document.createElement("canvas"); c.width = c.height = size; const x = c.getContext("2d");
+    const g = x.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2); stops.forEach(([o, col]) => g.addColorStop(o, col));
+    x.fillStyle = g; x.fillRect(0, 0, size, size); return new T.CanvasTexture(c);
+  }
+  const glowTex = radialTex([[0, "rgba(255,255,255,1)"], [.25, "rgba(255,255,255,.55)"], [1, "rgba(255,255,255,0)"]]);
+  const flameTex = radialTex([[0, "rgba(255,250,230,1)"], [.2, "rgba(255,220,140,.9)"], [.5, "rgba(240,170,80,.35)"], [1, "rgba(240,150,60,0)"]]);
+
+  /* sky */
+  scene.add(new T.Mesh(new T.SphereGeometry(420, 32, 16), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false,
+    uniforms: { top: { value: new T.Color(0x060920) }, mid: { value: new T.Color(0x18205a) }, bot: { value: new T.Color(0x4a2e58) } },
+    vertexShader: "varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
+    fragmentShader: "uniform vec3 top; uniform vec3 mid; uniform vec3 bot; varying vec3 vP; void main(){ float h = vP.y; vec3 c = h > 0.12 ? mix(mid, top, smoothstep(0.12, 0.7, h)) : mix(bot, mid, smoothstep(-0.05, 0.12, h)); gl_FragColor = vec4(c,1.0); }" })));
+  { const n = 1800, pos = new Float32Array(n * 3), r = rng(11);
+    for (let i = 0; i < n; i++) { const th = r() * Math.PI * 2, y = .08 + r() * .92, rr = Math.sqrt(1 - y * y); pos[i * 3] = Math.cos(th) * rr * 380; pos[i * 3 + 1] = y * 380; pos[i * 3 + 2] = Math.sin(th) * rr * 380; }
+    const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(pos, 3));
+    scene.add(new T.Points(g, new T.PointsMaterial({ color: 0xffffff, size: 1.4, sizeAttenuation: false, transparent: true, opacity: .8, fog: false }))); }
+  const moon = new T.Sprite(new T.SpriteMaterial({ map: radialTex([[0, "rgba(255,248,226,1)"], [.18, "rgba(255,244,214,.95)"], [.22, "rgba(243,226,192,.35)"], [1, "rgba(243,226,192,0)"]], 256), fog: false, depthWrite: false }));
+  moon.position.set(-150, 150, -260); moon.scale.set(150, 150, 1); scene.add(moon);
+
+  /* lights */
+  scene.add(new T.AmbientLight(0x6a5f9a, .55));
+  scene.add(new T.HemisphereLight(0x9aa8ff, 0x1a1238, .55));
+  const moonL = new T.DirectionalLight(0xdfe4ff, .55); moonL.position.set(-60, 90, -80); scene.add(moonL);
+  const flameL = new T.PointLight(0xffc878, 1.3, 42, 1.6); flameL.position.set(0, 2.4, 0); scene.add(flameL);
+
+  /* ground, promenade, paths */
+  { const c = document.createElement("canvas"); c.width = c.height = 1024; const x = c.getContext("2d");
+    const g = x.createRadialGradient(512, 512, 30, 512, 512, 512); g.addColorStop(0, "#3a3170"); g.addColorStop(.35, "#272055"); g.addColorStop(.7, "#1b173f"); g.addColorStop(1, "#110e2a"); x.fillStyle = g; x.fillRect(0, 0, 1024, 1024);
+    const r = rng(3); for (let i = 0; i < 9000; i++) { x.fillStyle = `rgba(${r() < .5 ? "120,200,170" : "200,180,255"},${r() * .08})`; x.fillRect(r() * 1024, r() * 1024, 2, 2); }
+    const ground = new T.Mesh(new T.CircleGeometry(95, 96), new T.MeshStandardMaterial({ map: new T.CanvasTexture(c), roughness: 1, metalness: 0 }));
+    ground.rotation.x = -Math.PI / 2; scene.add(ground); }
+  const stoneMat = new T.MeshStandardMaterial({ color: 0x8b84b8, roughness: .95, transparent: true, opacity: .55 });
+  { const prom = new T.Mesh(new T.RingGeometry(28.2, 30.2, 120), stoneMat); prom.rotation.x = -Math.PI / 2; prom.position.y = .02; scene.add(prom);
+    const inner = new T.Mesh(new T.RingGeometry(4.6, 5.6, 60), stoneMat); inner.rotation.x = -Math.PI / 2; inner.position.y = .02; scene.add(inner);
+    for (let k = 0; k < 5; k++) { const a = bedAngle(k) + Math.PI / 5; const p = new T.Mesh(new T.PlaneGeometry(23, 1.1), stoneMat); p.rotation.x = -Math.PI / 2; p.rotation.z = -a; p.position.set(Math.cos(a) * 16.8, .021, Math.sin(a) * 16.8); scene.add(p); } }
+
+  /* petal beds */
+  BED_KEYS.forEach((bk, k) => {
+    const col = new T.Color(BEDS[bk].color);
+    const sh = new T.Shape(); const r0 = 6.4, r1 = 27.2;
+    sh.moveTo(r0, 0); sh.bezierCurveTo(r0 + 4, 6.4, r1 - 9, 8.6, r1, 0); sh.bezierCurveTo(r1 - 9, -8.6, r0 + 4, -6.4, r0, 0);
+    const geo = new T.ShapeGeometry(sh, 40); geo.rotateX(-Math.PI / 2);
+    const fill = new T.Mesh(geo, new T.MeshBasicMaterial({ color: col, transparent: true, opacity: .07, depthWrite: false }));
+    const line = new T.Line(new T.BufferGeometry().setFromPoints(sh.getPoints(80).map(p => new T.Vector3(p.x, .05, -p.y))), new T.LineBasicMaterial({ color: col, transparent: true, opacity: .6 }));
+    const grp = new T.Group(); grp.add(fill); grp.add(line); grp.rotation.y = -bedAngle(k); grp.position.y = .01; scene.add(grp);
+  });
+  /* wildflower carpet: decorative only, never selectable */
+  { const n = 2600, pos = new Float32Array(n * 3), colA = new Float32Array(n * 3), r = rng(21); const pal = ["#7c6ab0", "#5f8f86", "#9a6f9e", "#6c7cc4", "#8a7a5a"].map(h => new T.Color(h));
+    for (let i = 0; i < n; i++) { const k = i % 5, rad = 7 + 20 * r(); const hw = Math.sin(Math.PI * clamp((rad - 6) / 21, 0, 1)) * 6.4 + .3; const a = bedAngle(k) + ((r() - .5) * 2 * hw) / rad; pos[i * 3] = Math.cos(a) * rad; pos[i * 3 + 1] = .12 + r() * .35; pos[i * 3 + 2] = Math.sin(a) * rad; const c = pal[Math.floor(r() * pal.length)]; colA[i * 3] = c.r; colA[i * 3 + 1] = c.g; colA[i * 3 + 2] = c.b; }
+    const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(pos, 3)); g.setAttribute("color", new T.BufferAttribute(colA, 3));
+    scene.add(new T.Points(g, new T.PointsMaterial({ size: .32, vertexColors: true, map: glowTex, transparent: true, opacity: .8, depthWrite: false }))); }
+  { const n = 1400, geo = new T.ConeGeometry(.045, .7, 3); geo.translate(0, .35, 0);
+    const mesh = new T.InstancedMesh(geo, new T.MeshStandardMaterial({ color: 0x2f5a50, roughness: 1 }), n); const m = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), r = rng(31);
+    for (let i = 0; i < n; i++) { const a = r() * Math.PI * 2, rad = 6 + r() * 60; e.set((r() - .5) * .5, r() * 3, (r() - .5) * .5); q.setFromEuler(e); const s = .6 + r() * .9; m.compose(new T.Vector3(Math.cos(a) * rad, 0, Math.sin(a) * rad), q, new T.Vector3(s, s, s)); mesh.setMatrixAt(i, m); }
+    scene.add(mesh); }
+
+  /* colonnade */
+  const colMat = new T.MeshStandardMaterial({ color: 0xc8c0e6, roughness: .78, metalness: 0, emissive: 0x1d1848 });
+  { const shaft = new T.CylinderGeometry(.48, .55, 6.2, 18, 1), base = new T.BoxGeometry(1.5, .45, 1.5), cap = new T.BoxGeometry(1.6, .38, 1.6), echi = new T.CylinderGeometry(.75, .5, .35, 18);
+    const N = 30, R = 34, r = rng(41); const tops = [];
+    for (let i = 0; i < N; i++) {
+      const a = i / N * Math.PI * 2 + .05, broken = r() < .17; const g = new T.Group();
+      const b = new T.Mesh(base, colMat); b.position.y = .22; g.add(b);
+      const h = broken ? 2 + r() * 2.5 : 6.2; const s = new T.Mesh(shaft, colMat); s.scale.y = h / 6.2; s.position.y = .45 + h / 2; g.add(s);
+      if (!broken) { const e1 = new T.Mesh(echi, colMat); e1.position.y = .45 + h + .17; g.add(e1); const c1 = new T.Mesh(cap, colMat); c1.position.y = .45 + h + .52; g.add(c1); }
+      tops.push({ a, ok: !broken });
+      g.position.set(Math.cos(a) * R, 0, Math.sin(a) * R); g.rotation.y = -a; scene.add(g);
+      if (!broken && r() < .5) { const lan = new T.Sprite(new T.SpriteMaterial({ map: flameTex, color: 0xffd7a0, transparent: true, depthWrite: false, blending: T.AdditiveBlending })); lan.scale.set(1.6, 1.6, 1); lan.position.set(Math.cos(a) * (R - 1), 3.4, Math.sin(a) * (R - 1)); scene.add(lan); }
+    }
+    for (let i = 0; i < N; i++) { const A = tops[i], B = tops[(i + 1) % N]; if (!A.ok || !B.ok) continue; const ax = Math.cos(A.a) * R, az = Math.sin(A.a) * R, bx = Math.cos(B.a) * R, bz = Math.sin(B.a) * R; const l = new T.Mesh(new T.BoxGeometry(Math.hypot(bx - ax, bz - az) + 1.4, .55, 1.25), colMat); l.position.set((ax + bx) / 2, 7.25, (az + bz) / 2); l.rotation.y = -Math.atan2(bz - az, bx - ax); scene.add(l); } }
+
+  /* the tholos and the Wishing Flame */
+  { const shaft = new T.CylinderGeometry(.16, .18, 3.4, 12); for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; const s = new T.Mesh(shaft, colMat); s.position.set(Math.cos(a) * 3.3, 1.7, Math.sin(a) * 3.3); scene.add(s); }
+    const roof = new T.Mesh(new T.CylinderGeometry(3.7, 3.7, .35, 40, 1, true), colMat); roof.position.y = 3.55; scene.add(roof);
+    const dome = new T.Mesh(new T.SphereGeometry(3.6, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), new T.MeshBasicMaterial({ color: 0xc9b8ff, wireframe: true, transparent: true, opacity: .22 })); dome.position.y = 3.7; scene.add(dome);
+    const plinth = new T.Mesh(new T.CylinderGeometry(1.1, 1.3, .9, 24), colMat); plinth.position.y = .45; scene.add(plinth);
+    const bowl = new T.Mesh(new T.CylinderGeometry(1.0, .5, .35, 24, 1, true), new T.MeshStandardMaterial({ color: 0xb98c4a, metalness: .6, roughness: .35, side: T.DoubleSide })); bowl.position.y = 1.07; scene.add(bowl); }
+  const flame = new T.Sprite(new T.SpriteMaterial({ map: flameTex, transparent: true, depthWrite: false, blending: T.AdditiveBlending })); flame.position.set(0, 1.9, 0); flame.scale.set(2.6, 3.2, 1); scene.add(flame);
+  const embers = (() => { const n = 90, pos = new Float32Array(n * 3), life = new Float32Array(n), r = rng(51); for (let i = 0; i < n; i++) life[i] = r(); const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(pos, 3)); scene.add(new T.Points(g, new T.PointsMaterial({ map: flameTex, size: .35, color: 0xffd290, transparent: true, depthWrite: false, blending: T.AdditiveBlending }))); return { g, pos, life, n }; })();
+  const fireflies = (() => { const n = 140, base = new Float32Array(n * 3), pos = new Float32Array(n * 3), r = rng(61); for (let i = 0; i < n; i++) { const a = r() * Math.PI * 2, rad = 5 + r() * 30; base[i * 3] = Math.cos(a) * rad; base[i * 3 + 1] = .6 + r() * 3.2; base[i * 3 + 2] = Math.sin(a) * rad; } pos.set(base); const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(pos, 3)); scene.add(new T.Points(g, new T.PointsMaterial({ map: glowTex, size: .42, color: 0xffe9a8, transparent: true, depthWrite: false, blending: T.AdditiveBlending }))); return { g, base, pos, n }; })();
+
+  /* flowers: the same renderer, drawn into a texture */
+  const texCache = new Map();
+  function flowerTex(ap) {
+    const key = `${ap.shape}|${ap.petal}|${ap.center}|${Math.round(ap.glow * 20)}`;
+    if (texCache.has(key)) return texCache.get(key);
+    const c = document.createElement("canvas"); c.width = c.height = 256; const tex = new T.CanvasTexture(c); texCache.set(key, tex);
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="-100 -100 200 200">${renderFlower(ap, "t", {})}</svg>`;
+    const img = new Image(); img.onload = () => { try { c.getContext("2d").drawImage(img, 0, 0, 256, 256); tex.needsUpdate = true; } catch (e) {} }; img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    return tex;
+  }
+  const stemGeo = new T.CylinderGeometry(.035, .05, 1, 6); stemGeo.translate(0, .5, 0);
+  const leafGeo = new T.SphereGeometry(.18, 8, 6); leafGeo.scale(1.6, .25, .7);
+  const stemMat = new T.MeshStandardMaterial({ color: 0x6fa58c, roughness: .8 });
+  const leafMat = new T.MeshStandardMaterial({ color: 0x4f8a70, roughness: .8 });
+  const ringGeo = new T.RingGeometry(.75, .86, 40); ringGeo.rotateX(-Math.PI / 2);
+  const objs = new Map(); let heads = [];
+  function makeFlower(r) {
+    const p = POS.get(r.id); const g = new T.Group(); g.position.set(p.x, 0, p.z);
+    const sway = new T.Group(); g.add(sway);
+    const stem = new T.Mesh(stemGeo, stemMat); stem.scale.y = p.h; sway.add(stem);
+    const l1 = new T.Mesh(leafGeo, leafMat); l1.position.set(.15, p.h * .45, 0); l1.rotation.z = .5; sway.add(l1);
+    const l2 = new T.Mesh(leafGeo, leafMat); l2.position.set(-.15, p.h * .62, 0); l2.rotation.z = -.5; sway.add(l2);
+    const head = new T.Sprite(new T.SpriteMaterial({ map: flowerTex(r.appearance), transparent: true, depthWrite: false })); head.position.y = p.h + .35; head.scale.set(1.9, 1.9, 1); head.userData.id = r.id; sway.add(head);
+    const halo = new T.Sprite(new T.SpriteMaterial({ map: glowTex, color: new T.Color(PETALS[r.appearance.petal][1]), transparent: true, opacity: .25 + .35 * r.appearance.glow, depthWrite: false, blending: T.AdditiveBlending })); halo.position.y = p.h + .35; halo.scale.set(2.6, 2.6, 1); sway.add(halo);
+    const mark = new T.Mesh(ringGeo, new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .35, depthWrite: false })); mark.position.y = .06; g.add(mark);
+    scene.add(g);
+    return { g, sway, head, halo, mark, r, ph: (hash(r.id) % 628) / 100, baseOp: .25 + .35 * r.appearance.glow, appKey: JSON.stringify(r.appearance), ping: 0 };
+  }
+  function sync() {
+    const live = new Set(ALL.map(r => r.id));
+    for (const [id, o] of objs) if (!live.has(id)) { scene.remove(o.g); objs.delete(id); }
+    for (const r of ALL) {
+      let o = objs.get(r.id); const p = POS.get(r.id);
+      if (o && o.appKey !== JSON.stringify(r.appearance)) { scene.remove(o.g); objs.delete(r.id); o = null; }
+      if (!o) { o = makeFlower(r); objs.set(r.id, o); }
+      o.r = r; o.g.position.x = p.x; o.g.position.z = p.z;
+      const m = matches(r); o.dim = !m;
+      o.head.material.opacity = m ? 1 : .14; o.halo.visible = m;
+      o.mark.material.color.set(r.kind === "mine" ? 0xf0c96a : BEDS[r.bed].color); o.mark.material.opacity = m ? (r.kind === "mine" ? .95 : .35) : .05;
+    }
+    heads = [...objs.values()].filter(o => !o.dim).map(o => o.head);
+    if (sky.on) buildSky();
+    updateBedLabels();
+  }
+
+  /* constellations: every flower is also a star; gold lines join the same nation */
+  const sky = { on: false, group: null };
+  function buildSky() {
+    if (sky.group) { scene.remove(sky.group); sky.group = null; }
+    if (!sky.on) return;
+    const grp = new T.Group(); const star = {};
+    for (const r of ALL) { if (!matches(r)) continue; const p = POS.get(r.id); const a = Math.atan2(p.z, p.x); const elev = (.35 + (hash(r.id + "el") % 100) / 100 * .7) * (1 - Math.hypot(p.x, p.z) / 27 * .4); const v = new T.Vector3(Math.cos(a) * Math.cos(elev) * 150, Math.sin(elev) * 150, Math.sin(a) * Math.cos(elev) * 150); star[r.id] = v;
+      const s = new T.Sprite(new T.SpriteMaterial({ map: glowTex, color: new T.Color(PETALS[r.appearance.petal][1]), transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false })); s.position.copy(v); s.scale.setScalar(r.kind === "mine" ? 13 : 8); grp.add(s); }
+    const byNation = {}; for (const r of ALL) { if (star[r.id]) (byNation[r.nation] = byNation[r.nation] || []).push(r.id); }
+    const segs = []; for (const ids of Object.values(byNation)) for (let i = 1; i < ids.length; i++) segs.push(star[ids[i - 1]], star[ids[i]]);
+    const threads = []; for (const r of ALL) { if (!star[r.id]) continue; const p = POS.get(r.id); const b = new T.Vector3(p.x, p.h + .4, p.z); threads.push(b, star[r.id]); }
+    if (segs.length) grp.add(new T.LineSegments(new T.BufferGeometry().setFromPoints(segs), new T.LineBasicMaterial({ color: 0xf0c96a, transparent: true, opacity: .8, fog: false })));
+    if (threads.length) grp.add(new T.LineSegments(new T.BufferGeometry().setFromPoints(threads), new T.LineBasicMaterial({ color: 0xc9b8ff, transparent: true, opacity: .14, fog: false })));
+    scene.add(grp); sky.group = grp;
+  }
+
+  /* camera: orbit with damping */
+  const HOME = () => ({ target: new T.Vector3(0, 1, 0), r: 46, th: Math.PI / 2, ph: 1.02 });
+  const cam = { target: new T.Vector3(0, 0, 0), r: 118, th: Math.PI / 2, ph: .14 };
+  const goal = { target: cam.target.clone(), r: cam.r, th: cam.th, ph: cam.ph };
+  const LIM = { rMin: 6, rMax: 120, phMin: .06, phMax: 1.38 };
+  let tween = null, lastInteract = performance.now(), inside = false;
+  function applyCam() { const sp = Math.sin(cam.ph); camera.position.set(cam.target.x + cam.r * sp * Math.cos(cam.th), cam.target.y + cam.r * Math.cos(cam.ph), cam.target.z + cam.r * sp * Math.sin(cam.th)); camera.lookAt(cam.target); }
+  function clampGoal() { goal.r = clamp(goal.r, LIM.rMin, LIM.rMax); goal.ph = clamp(goal.ph, LIM.phMin, sky.on ? 2.15 : LIM.phMax); const d = Math.hypot(goal.target.x, goal.target.z); if (d > 30) goal.target.multiplyScalar(30 / d); goal.target.y = clamp(goal.target.y, 0, sky.on ? 80 : 6); }
+  function flyCam(to, dur, done) {
+    const from = { target: cam.target.clone(), r: cam.r, th: cam.th, ph: cam.ph };
+    let dth = to.th - from.th; while (dth > Math.PI) dth -= Math.PI * 2; while (dth < -Math.PI) dth += Math.PI * 2;
+    const end = { target: to.target.clone(), r: to.r, th: from.th + dth, ph: to.ph };
+    if (reduce || dur <= 0) { cam.target.copy(end.target); cam.r = end.r; cam.th = end.th; cam.ph = end.ph; goal.target.copy(end.target); goal.r = end.r; goal.th = end.th; goal.ph = end.ph; tween = null; applyCam(); done && done(); return; }
+    tween = { from, end, t0: performance.now(), dur, done };
+  }
+  function stopTween() { if (tween) { tween = null; goal.target.copy(cam.target); goal.r = cam.r; goal.th = cam.th; goal.ph = cam.ph; } }
+  function resize() { const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+  try { new ResizeObserver(resize).observe(canvas); } catch (e) { addEventListener("resize", resize); }
+
+  /* picking / pointer */
+  const ray = new T.Raycaster(), ndc = new T.Vector2();
+  const ptrs = new Map(); let drag = null, pinch = null, hover = null, selected = null, kbIndex = -1;
+  function pick(cx, cy) { const rc = canvas.getBoundingClientRect(); ndc.set(((cx - rc.left) / rc.width) * 2 - 1, -((cy - rc.top) / rc.height) * 2 + 1); ray.setFromCamera(ndc, camera); const hit = ray.intersectObjects(heads, false); return hit.length ? hit[0].object.userData.id : null; }
+  canvas.addEventListener("pointerdown", e => {
+    if (!inside) return;
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); lastInteract = performance.now(); stopTween();
+    if (ptrs.size === 1) drag = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, moved: false, pan: e.button === 2 || e.shiftKey };
+    else if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), r: goal.r }; if (drag) drag.moved = true; }
+  });
+  canvas.addEventListener("contextmenu", e => e.preventDefault());
+  canvas.addEventListener("pointermove", e => {
+    if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && ptrs.size >= 2) { const [a, b] = [...ptrs.values()]; goal.r = pinch.r * pinch.d / Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)); clampGoal(); return; }
+    if (drag && drag.id === e.pointerId) {
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY;
+      if (!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 6) { drag.moved = true; canvas.classList.add("drag"); try { canvas.setPointerCapture(e.pointerId); } catch (err) {} setHover(null); }
+      if (drag.moved) {
+        if (drag.pan) { const f = goal.r * .0016, fx = -Math.cos(cam.th), fz = -Math.sin(cam.th), rx = Math.sin(cam.th), rz = -Math.cos(cam.th); goal.target.x += (-rx * dx + fx * dy) * f; goal.target.z += (-rz * dx + fz * dy) * f; }
+        else { goal.th += dx * .006; goal.ph -= dy * .005; }
+        clampGoal(); lastInteract = performance.now();
+      }
+      return;
+    }
+    if (e.pointerType === "mouse" && inside) { lastInteract = performance.now(); const id = pick(e.clientX, e.clientY); setHover(id); canvas.style.cursor = id ? "pointer" : ""; }
+  });
+  const endPtr = e => {
+    const d = drag && drag.id === e.pointerId ? drag : null;
+    ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null;
+    if (d) { drag = null; canvas.classList.remove("drag"); if (!d.moved && e.type === "pointerup") { const id = pick(e.clientX, e.clientY); if (id) { setHover(id); openWish(id, canvas); } } }
+  };
+  canvas.addEventListener("pointerup", endPtr); canvas.addEventListener("pointercancel", endPtr);
+  canvas.addEventListener("pointerleave", () => { if (!drag) setHover(null); });
+  canvas.addEventListener("wheel", e => { if (!inside) return; e.preventDefault(); stopTween(); goal.r *= Math.exp(e.deltaY * .0012); clampGoal(); lastInteract = performance.now(); }, { passive: false });
+  canvas.addEventListener("keydown", e => {
+    if (!inside) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); startEnter(); } return; }
+    let used = true; const list = ALL.filter(matches);
+    if (e.key === "ArrowLeft") goal.th -= .12; else if (e.key === "ArrowRight") goal.th += .12;
+    else if (e.key === "ArrowUp") goal.ph -= .08; else if (e.key === "ArrowDown") goal.ph += .08;
+    else if (e.key === "+" || e.key === "=") goal.r *= .85; else if (e.key === "-" || e.key === "_") goal.r /= .85;
+    else if (/^[nNpP]$/.test(e.key) && list.length) { kbIndex = (kbIndex + (e.key.toLowerCase() === "n" ? 1 : -1) + list.length) % list.length; const id = list[kbIndex].id; flyTo(id); setHover(id); }
+    else if (e.key === "Enter" && hover) openWish(hover, canvas);
+    else used = false;
+    if (used) { e.preventDefault(); if (!/^[nNpP]$/.test(e.key)) stopTween(); clampGoal(); lastInteract = performance.now(); }
+  });
+  function setHover(id) { hover = id; const o = id && objs.get(id); const L = $("#fLabel"); if (!o) { L.classList.remove("on"); return; } L.innerHTML = `${esc(o.r.name)}<span>${esc(o.r.nation)}</span>`; L.classList.add("on"); }
+  $("#zin").addEventListener("click", () => { stopTween(); goal.r *= .78; clampGoal(); lastInteract = performance.now(); });
+  $("#zout").addEventListener("click", () => { stopTween(); goal.r /= .78; clampGoal(); lastInteract = performance.now(); });
+  $("#zreset").addEventListener("click", () => { leaveSky(); $("#w-enter .bedcard") && $("#w-enter .bedcard").remove(); bedLabels.forEach(L => L.b.classList.remove("on")); flyCam(HOME(), 1200); });
+  $("#skyBtn").addEventListener("click", e => {
+    sky.on = !sky.on; e.currentTarget.setAttribute("aria-pressed", String(sky.on)); buildSky(); $("#w-enter").classList.toggle("sky", sky.on);
+    if (sky.on) { flyCam({ target: new T.Vector3(0, 70, 0), r: 78, th: cam.th, ph: 1.95 }, 2000); showCaption("Under one sky", "Every flower is also a star. Gold lines join athletes from the same nation.", 5200); }
+    else flyCam(HOME(), 1600);
+  });
+
+  /* bed labels: DOM buttons, keyboard reachable */
+  const labelBox = $("#bedLabels");
+  const bedLabels = BED_KEYS.map((bk, k) => { const b = document.createElement("button"); b.type = "button"; b.className = "b-label"; b.dataset.bed = bk; labelBox.appendChild(b); return { b, bk, k, v: new T.Vector3(Math.cos(bedAngle(k)) * 31.5, 0, Math.sin(bedAngle(k)) * 31.5) }; });
+  function updateBedLabels() { const c = {}; for (const r of ALL) c[r.bed] = (c[r.bed] || 0) + 1; bedLabels.forEach(L => { const bd = BEDS[L.bk]; L.b.innerHTML = `<span class="k"><i style="background:${bd.color}"></i>BED ${bd.n} · ${c[L.bk] || 0}</span><b>${esc(bd.name)}</b><em>${esc(bd.line)}</em>`; L.b.setAttribute("aria-label", `Bed ${bd.n}, ${bd.name}, ${c[L.bk] || 0} wishes. Visit this bed.`); }); }
+  labelBox.addEventListener("click", e => { const b = e.target.closest(".b-label"); if (b) visitBed(b.dataset.bed, b); });
+  function visitBed(bk, origin) {
+    leaveSky();
+    const k = BED_KEYS.indexOf(bk), a = bedAngle(k);
+    flyCam({ target: new T.Vector3(Math.cos(a) * 15, 1.2, Math.sin(a) * 15), r: 19, th: a, ph: 1.0 }, 1400);
+    bedLabels.forEach(L => L.b.classList.toggle("on", L.bk === bk));
+    showBedCard(bk, origin);
+  }
+
+  /* captions */
+  let capT = 0;
+  function showCaption(t, p, ms = 4200) { let c = $("#w-enter .caption"); if (c) c.remove(); c = document.createElement("div"); c.className = "caption in"; c.setAttribute("role", "status"); c.innerHTML = `<b>${esc(t)}</b>${p ? `<p>${esc(p)}</p>` : ""}`; $("#w-enter").appendChild(c); clearTimeout(capT); capT = setTimeout(() => c.remove(), ms); }
+
+  /* entering: a short guided flight */
+  function markInside() { inside = true; $("#w-enter").classList.add("inside"); }
+  function enterQuick() { if (inside) return; markInside(); if (introCancel) introCancel(true); }
+  let introCancel = null;
+  function startEnter() {
+    if (inside) return; markInside();
+    const done = () => { introCancel = null; const sk = $("#w-enter .skip"); if (sk) sk.remove(); showCaption("Drag to explore. Select a flower to discover a wish.", "Bed labels fly you to a petal. Constellations turns every flower into a star.", 5600); canvas.focus({ preventScroll: true }); };
+    if (reduce) { flyCam(HOME(), 0); done(); return; }
+    const sk = document.createElement("button"); sk.className = "skip"; sk.type = "button"; sk.textContent = "Skip intro"; $("#w-enter").appendChild(sk);
+    let timer = 0, step = 0;
+    const steps = [
+      () => { showCaption("Five beds, one bloom", "From above, the garden is a flower. Each petal holds one kind of wish for the world.", 2900); flyCam({ target: new T.Vector3(0, 0, 0), r: 80, th: Math.PI / 2, ph: .08 }, 2400); },
+      () => { showCaption("The Wishing Flame", "Every flower is lit here first, then carried to its bed.", 2900); flyCam({ target: new T.Vector3(0, 2, 0), r: 13, th: Math.PI / 2 + .6, ph: 1.12 }, 2800); },
+      () => { flyCam(HOME(), 2600, done); }
+    ];
+    const next = () => { steps[step++](); if (step < steps.length) timer = setTimeout(next, 2900); };
+    introCancel = quiet => { clearTimeout(timer); introCancel = null; const c = $("#w-enter .caption"); if (c) c.remove(); const s = $("#w-enter .skip"); if (s) s.remove(); if (!quiet) flyCam(HOME(), 600, done); };
+    sk.addEventListener("click", () => introCancel && introCancel());
+    next();
+  }
+  $("#enterBtn").addEventListener("click", startEnter);
+
+  function leaveSky() { if (!sky.on) return; sky.on = false; $("#skyBtn").setAttribute("aria-pressed", "false"); $("#w-enter").classList.remove("sky"); buildSky(); }
+  function flyTo(id, done) { leaveSky(); const p = POS.get(id); if (!p) return; const a = Math.atan2(p.z, p.x); lastInteract = performance.now(); flyCam({ target: new T.Vector3(p.x, p.h * .7, p.z), r: 7.5, th: a + .25, ph: 1.12 }, 1300, done); }
+  function ping(id) { const o = objs.get(id); if (o) o.ping = performance.now(); }
+
+  /* planting ritual: a light trail from the flame to the new flower */
+  let ritual = null;
+  function plantRitual(id, onDone) {
+    sync();
+    const o = objs.get(id), p = POS.get(id);
+    if (!o || !p) { onDone(); return; }
+    const a = Math.atan2(p.z, p.x);
+    const finish = () => { if (!ritual) return; if (ritual.trail) scene.remove(ritual.trail); if (ritual.spark) scene.remove(ritual.spark); ritual = null; o.g.scale.setScalar(1); o.ping = performance.now(); const sk = $("#w-enter .skip"); if (sk) sk.remove(); flyCam({ target: new T.Vector3(p.x, p.h * .7, p.z), r: 9, th: a + .3, ph: 1.08 }, reduce ? 0 : 900); onDone(); };
+    if (reduce) { ritual = {}; finish(); return; }
+    o.g.scale.setScalar(.001);
+    flyCam({ target: new T.Vector3(p.x * .55, 1.6, p.z * .55), r: 21, th: a + .55, ph: 1.0 }, 1500);
+    const start = new T.Vector3(0, 2.2, 0), end = new T.Vector3(p.x, p.h + .35, p.z), mid = start.clone().lerp(end, .5); mid.y += 7;
+    const curve = new T.QuadraticBezierCurve3(start, mid, end);
+    const trail = new T.Line(new T.BufferGeometry().setFromPoints(curve.getPoints(80)), new T.LineBasicMaterial({ color: 0xf0c96a, transparent: true, opacity: .95 })); trail.geometry.setDrawRange(0, 0); scene.add(trail);
+    const spark = new T.Sprite(new T.SpriteMaterial({ map: flameTex, transparent: true, depthWrite: false, blending: T.AdditiveBlending })); spark.scale.set(2, 2, 1); spark.position.copy(start); scene.add(spark);
+    ritual = { t0: performance.now(), curve, trail, spark, o, finish };
+    const sk = document.createElement("button"); sk.className = "skip"; sk.type = "button"; sk.textContent = "Skip animation"; sk.addEventListener("click", finish); $("#w-enter").appendChild(sk); sk.focus({ preventScroll: true });
+  }
+
+  /* frame loop */
+  const tmp = new T.Vector3(), tmp2 = new T.Vector3();
+  let last = performance.now();
+  function frame(now) {
+    requestAnimationFrame(frame);
+    const dt = Math.min(50, now - last); last = now;
+    if (S.world !== "enter" || document.hidden) return;
+    if (tween) { const k = ease(clamp((now - tween.t0) / tween.dur, 0, 1)); cam.target.lerpVectors(tween.from.target, tween.end.target, k); cam.r = tween.from.r + (tween.end.r - tween.from.r) * k; cam.th = tween.from.th + (tween.end.th - tween.from.th) * k; cam.ph = tween.from.ph + (tween.end.ph - tween.from.ph) * k; if (k >= 1) { const d = tween.done; goal.target.copy(cam.target); goal.r = cam.r; goal.th = cam.th; goal.ph = cam.ph; tween = null; d && d(); } }
+    else { const f = 1 - Math.pow(.0015, dt / 1000); cam.target.lerp(goal.target, f); cam.r += (goal.r - cam.r) * f; cam.th += (goal.th - cam.th) * f; cam.ph += (goal.ph - cam.ph) * f; }
+    if (!reduce && !tween && inside && now - lastInteract > 7000 && !selected && !ritual) goal.th += dt * .00004;
+    if (!inside && !reduce && !tween) { cam.th += dt * .00006; goal.th = cam.th; }
+    applyCam();
+    const t = now / 1000;
+    flame.scale.set(2.6 + Math.sin(t * 7) * .12, 3.2 + Math.sin(t * 5.3) * .25, 1); flameL.intensity = 1.2 + Math.sin(t * 6.1) * .12;
+    for (let i = 0; i < embers.n; i++) { embers.life[i] += dt * .00045 * (1 + (i % 5) * .2); if (embers.life[i] > 1) embers.life[i] = 0; const L = embers.life[i], a = i * 2.39; embers.pos[i * 3] = Math.cos(a) * .35 * (1 + L) + Math.sin(t + i) * .1; embers.pos[i * 3 + 1] = 1.6 + L * 5; embers.pos[i * 3 + 2] = Math.sin(a) * .35 * (1 + L); }
+    embers.g.attributes.position.needsUpdate = true;
+    if (!reduce) { for (let i = 0; i < fireflies.n; i++) { fireflies.pos[i * 3] = fireflies.base[i * 3] + Math.sin(t * .4 + i) * .9; fireflies.pos[i * 3 + 1] = fireflies.base[i * 3 + 1] + Math.sin(t * .7 + i * 1.7) * .4; fireflies.pos[i * 3 + 2] = fireflies.base[i * 3 + 2] + Math.cos(t * .35 + i * .7) * .9; } fireflies.g.attributes.position.needsUpdate = true; }
+    for (const o of objs.values()) {
+      if (!reduce) { o.sway.rotation.z = Math.sin(t * .9 + o.ph) * .05; o.sway.rotation.x = Math.cos(t * .7 + o.ph) * .04; }
+      const target = o.r.id === selected ? 1.4 : o.r.id === hover ? 1.18 : 1;
+      const s = o.head.scale.x / 1.9, ns = s + (target - s) * .18; o.head.scale.set(1.9 * ns, 1.9 * ns, 1);
+      if (o.ping) { const k = (now - o.ping) / 2600; if (k > 1) { o.ping = 0; o.halo.material.opacity = o.baseOp; } else { o.halo.scale.setScalar((2.6 + Math.sin(k * Math.PI * 3) * 1.4 * (1 - k)) * ns); o.halo.material.opacity = .95 * (1 - k) + o.baseOp * k; } }
+      else o.halo.scale.set(2.6 * ns, 2.6 * ns, 1);
+    }
+    if (ritual && ritual.curve) {
+      const el = now - ritual.t0, kt = clamp((el - 900) / 1700, 0, 1);
+      ritual.trail.geometry.setDrawRange(0, Math.floor(81 * easeOut(kt)));
+      ritual.curve.getPoint(easeOut(kt), tmp2); ritual.spark.position.copy(tmp2);
+      ritual.spark.material.opacity = kt < 1 ? 1 : clamp(1 - (el - 2600) / 500, 0, 1);
+      const kg = clamp((el - 2500) / 900, 0, 1); ritual.o.g.scale.setScalar(kg === 0 ? .001 : Math.max(.001, easeOut(kg) * (1 + Math.sin(kg * Math.PI) * .3)));
+      ritual.trail.material.opacity = el > 3200 ? clamp(1 - (el - 3200) / 600, 0, 1) : .95;
+      if (el > 3800) ritual.finish();
+    }
+    renderer.render(scene, camera);
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    const toScreen = v => { tmp.copy(v).project(camera); return { x: (tmp.x + 1) / 2 * w, y: (1 - tmp.y) / 2 * h, vis: tmp.z < 1 && Math.abs(tmp.x) < 1.05 && Math.abs(tmp.y) < 1.05, front: tmp.z < 1 }; };
+    for (const L of bedLabels) { const s = toScreen(L.v); s.vis = s.front; L.b.classList.toggle("off", !s.vis); if (s.vis) { const bw = L.b.offsetWidth || 140, bh = L.b.offsetHeight || 44; const x = clamp(s.x - bw / 2, 8, w - bw - 8); const maxY = x < 170 ? h - bh - 230 : x + bw > w - 200 ? h - bh - 86 : h - bh - 16; L.b.style.transform = `translate(${Math.round(x)}px,${Math.round(clamp(s.y - bh - 6, 8, maxY))}px)`; } }
+    if (hover && objs.get(hover)) { objs.get(hover).head.getWorldPosition(tmp2); const s = toScreen(tmp2); const L = $("#fLabel"); L.style.left = s.x + "px"; L.style.top = s.y + "px"; L.classList.toggle("on", s.vis); }
+  }
+  requestAnimationFrame(frame);
+  resize(); applyCam();
+
+  return {
+    resize, sync, flyTo, ping, plantRitual, startEnter, enterQuick, visitBed,
+    select: id => { selected = id; },
+    discover() { const c = ALL.filter(matches); if (!c.length) return; let pool = c.filter(r => r.id !== selected && r.id !== this._last); if (!pool.length) pool = c; const r = pool[Math.floor(Math.random() * pool.length)]; this._last = r.id; enterQuick(); flyTo(r.id, () => { setHover(r.id); openWish(r.id, $("#discover")); }); }
+  };
+}
+
+/* bed card (garden) */
+function showBedCard(bk, origin) {
+  const old = $("#w-enter .bedcard"); if (old) old.remove();
+  const bd = BEDS[bk]; const list = ALL.filter(r => r.bed === bk);
+  const pick = list.filter(r => r.kind !== "demo").concat(list.filter(r => r.kind === "demo")).slice(0, 3);
+  const c = document.createElement("div"); c.className = "bedcard"; c.setAttribute("role", "region"); c.setAttribute("aria-label", `Bed ${bd.n}, ${bd.name}`);
+  c.innerHTML = `<button class="x" type="button" data-bx aria-label="Close bed card"><svg width="12" height="12" viewBox="0 0 14 14" aria-hidden="true"><path d="M1 1l12 12M13 1L1 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+    <span class="k">BED ${bd.n} · ${list.length} WISHES</span><h3>${esc(bd.name)}</h3><p class="line">${esc(bd.line)}</p>
+    <ul>${pick.map(r => `<li><button type="button" data-open="${esc(r.id)}"><b>${esc(r.name)} · ${esc(r.nation)}</b><i>“${esc(r.wish.length > 72 ? r.wish.slice(0, 70) + "…" : r.wish)}”</i></button></li>`).join("")}</ul>
+    <div class="row"><button type="button" data-bherb>Read all ${list.length} in the Herbarium</button><button type="button" class="alt" data-bplant>Plant in this bed</button></div>`;
+  $("#w-enter").appendChild(c);
+  c.addEventListener("click", e => {
+    const o = e.target.closest("[data-open]");
+    if (e.target.closest("[data-bx]")) { c.remove(); if (origin) origin.focus({ preventScroll: true }); }
+    else if (o) G.flyTo(o.dataset.open, () => openWish(o.dataset.open, o));
+    else if (e.target.closest("[data-bherb]")) { S.filt.bed = bk; c.remove(); go("herb"); }
+    else if (e.target.closest("[data-bplant]")) { draft.bed = bk; saveDraft(); c.remove(); go("plant"); }
+  });
+}
+$("#discover").addEventListener("click", () => G && G.discover());
+
+/* =========================================================
+   II · PLANT — the Seed Atelier
+   ========================================================= */
+const STATIONS = [["Seed", "Who is planting"], ["Bed", "Where it grows"], ["Bloom", "Shape and color"], ["Wish", "Words for the world"], ["Plant", "Carry it in"]];
+const ROMAN = ["I", "II", "III", "IV", "V"];
+const blank = () => ({ step: 1, role: "athlete", name: "", nation: "", sport: "", bed: "", wish: "", appearance: { ...DEFAULT_AP } });
+let draft = blank();
+function loadDraft() { if (!storeOK) return; try { const d = JSON.parse(localStorage.getItem(DKEY) || "null"); if (!d || typeof d !== "object") return; const s = (v, m) => typeof v === "string" ? v.slice(0, m) : ""; draft = { step: [1, 2, 3, 4, 5].includes(d.step) ? d.step : 1, role: ROLES[d.role] ? d.role : "athlete", name: s(d.name, 60), nation: s(d.nation, 60), sport: s(d.sport, 60), bed: BEDS[d.bed] ? d.bed : "", wish: s(d.wish, 200), appearance: validAp(d.appearance) ? { ...d.appearance } : { ...DEFAULT_AP } }; } catch (e) { draft = blank(); } }
+let draftT = 0;
+function saveDraft() { clearTimeout(draftT); draftT = setTimeout(() => { if (storeOK) try { localStorage.setItem(DKEY, JSON.stringify(draft)); } catch (e) {} }, 250); }
+function clearDraft() { draft = blank(); clearTimeout(draftT); if (storeOK) try { localStorage.removeItem(DKEY); } catch (e) {} }
+const NATIONS = ["Afghanistan","Algeria","Argentina","Armenia","Australia","Austria","Azerbaijan","Bahamas","Bangladesh","Belgium","Botswana","Brazil","Bulgaria","Burkina Faso","Cameroon","Canada","Chile","Chinese Taipei","Colombia","Croatia","Cuba","Cyprus","Czechia","Denmark","Dominican Republic","Ecuador","Egypt","Ethiopia","Fiji","Finland","France","Georgia","Germany","Ghana","Great Britain","Greece","Guatemala","Haiti","Hong Kong, China","Hungary","Iceland","India","Indonesia","Iran","Iraq","Ireland","Israel","Italy","Jamaica","Japan","Jordan","Kazakhstan","Kenya","Kosovo","Lebanon","Lithuania","Malaysia","Mexico","Mongolia","Morocco","Nepal","Netherlands","New Zealand","Nigeria","Norway","Pakistan","Palestine","Panama","Peru","Philippines","Poland","Portugal","Puerto Rico","Qatar","Republic of Korea","Romania","Rwanda","Samoa","Saudi Arabia","Senegal","Serbia","Singapore","Slovakia","Slovenia","South Africa","Spain","Sri Lanka","Sweden","Switzerland","Thailand","Tonga","Trinidad and Tobago","Tunisia","Türkiye","Uganda","Ukraine","United States","Uruguay","Uzbekistan","Venezuela","Vietnam","Zambia","Zimbabwe","People's Republic of China","Refugee Olympic Team","Refugee Paralympic Team"];
+const SPORTS = ["Archery","Artistic swimming","Athletics","Badminton","Baseball","Basketball","3x3 basketball","Beach volleyball","Boxing","Breaking","Canoe","Cricket","Cycling","BMX racing","Diving","Equestrian","Fencing","Field hockey","Flag football","Football","Golf","Gymnastics","Handball","Judo","Lacrosse","Marathon","Modern pentathlon","Rhythmic gymnastics","Rowing","Rugby sevens","Sailing","Shooting","Skateboarding","Softball","Sport climbing","Squash","Surfing","Swimming","Table tennis","Taekwondo","Tennis","Triathlon","Volleyball","Water polo","Weightlifting","Wrestling","Blind football","Boccia","Goalball","Para archery","Para athletics","Para badminton","Para canoe","Para cycling","Para equestrian","Para judo","Para powerlifting","Para rowing","Para swimming","Para table tennis","Para taekwondo","Para triathlon","Shooting Para sport","Sitting volleyball","Wheelchair basketball","Wheelchair fencing","Wheelchair rugby","Wheelchair tennis"];
+const STARTERS = ["I wish every child…", "I wish we could…", "I wish my family…", "I wish the oceans…", "I wish everyone felt…"];
+let replanting = false;
+const storyOk = () => !!(draft.name.trim() && draft.nation.trim() && draft.sport.trim());
+function maxStep() { if (!storyOk()) return 1; if (!draft.bed) return 2; if (!draft.wish.trim()) return 4; return 5; }
+function wrapWords(t, n) { const words = t.split(/\s+/).filter(Boolean); const lines = []; let l = ""; for (let w of words) { while (w.length > n) { if (l) { lines.push(l); l = ""; } lines.push(w.slice(0, n)); w = w.slice(n); } const s = l ? l + " " + w : w; if (s.length > n && l) { lines.push(l); l = w; } else l = s; } if (l) lines.push(l); return lines; }
+
+function stageSVG(animate) {
+  const st = draft.step, bed = draft.bed ? BEDS[draft.bed] : null, bc = bed ? bed.color : "#C9C2E8";
+  const initials = (draft.name.trim().split(/\s+/).map(w => [...w][0] || "").join("").slice(0, 3) || "·").toUpperCase();
+  const g = animate ? ' class="grow-in"' : "";
+  let plant = "";
+  if (st === 1) plant = `<g class="seedglow"><circle cx="0" cy="96" r="38" fill="url(#sgGlow)"/><ellipse cx="0" cy="96" rx="13" ry="17" fill="url(#sgSeed)" stroke="#fff" stroke-width="1"/></g><text x="0" y="66" text-anchor="middle" font-family="Unbounded, sans-serif" font-size="13" fill="#4C5390" letter-spacing="2">${esc(initials)}</text>`;
+  else if (st === 2) plant = `<g${g}><path d="M0 120 C 3 90 -4 70 0 46" stroke="#5C977C" stroke-width="3.4" fill="none" stroke-linecap="round"/><path d="M0 72 C 16 56 34 58 42 46 C 32 68 18 76 0 76Z" fill="#6FA58C"/><path d="M0 88 C -16 76 -30 78 -38 70 C -30 90 -16 94 0 92Z" fill="#4F8A70"/><ellipse cx="0" cy="40" rx="8" ry="12" fill="${mix(bc, "#5C977C", .45)}"/></g>`;
+  else plant = `<g${g}><g transform="translate(0 0)">${renderFlower(draft.appearance, "stg", { stem: true })}</g></g>`;
+  let tag = "";
+  if (st >= 4 && draft.wish.trim()) {
+    const lines = wrapWords(`“${draft.wish.trim()}”`, 22).slice(0, 8); const h = 26 + lines.length * 19;
+    tag = `<g transform="translate(46 50) rotate(5)"><path d="M-30 -26 Q -14 -18 0 0" stroke="#B9A97A" stroke-width="1" fill="none"/><rect x="0" y="0" width="160" height="${h}" rx="6" fill="#FFFDF6" stroke="#E2D6B6"/><circle cx="12" cy="12" r="4" fill="none" stroke="#B9A97A"/>${lines.map((l, i) => `<text x="80" y="${30 + i * 19}" text-anchor="middle" font-family="Cormorant Garamond, Georgia, serif" font-style="italic" font-size="16" fill="#3D4590">${esc(l)}</text>`).join("")}</g>`;
+  }
+  const halo = st === 5 ? `<circle cx="0" cy="0" r="130" fill="url(#readyGlow)"/>` : "";
+  return `<svg viewBox="-220 -250 440 520" role="img" aria-label="Your flower on the bench, station ${st} of 5">
+    <defs>
+      <radialGradient id="sgGlow"><stop offset="0" stop-color="#FFF1C6" stop-opacity=".95"/><stop offset="1" stop-color="#F0C96A" stop-opacity="0"/></radialGradient>
+      <radialGradient id="sgSeed" cx=".4" cy=".35"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#F6D78F"/><stop offset="1" stop-color="#B9873C"/></radialGradient>
+      <radialGradient id="readyGlow"><stop offset="0" stop-color="#FFF1C6" stop-opacity=".75"/><stop offset="1" stop-color="#F0C96A" stop-opacity="0"/></radialGradient>
+      <linearGradient id="archG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#E7EAFF" stop-opacity=".4"/></linearGradient>
+      <linearGradient id="potG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${mix(bc, "#6a6aa0", .35)}"/><stop offset=".5" stop-color="${mix(bc, "#ffffff", .35)}"/><stop offset="1" stop-color="${mix(bc, "#5a5a90", .45)}"/></linearGradient>
+    </defs>
+    <path d="M-170 270 V-60 Q -170 -230 0 -230 Q 170 -230 170 -60 V270" fill="url(#archG)" stroke="#fff" stroke-width="3"/>
+    <path d="M-150 270 V-56 Q -150 -208 0 -208 Q 150 -208 150 -56 V270" fill="none" stroke="#C9CFF5" stroke-width="1.2"/>
+    <path d="M0 -208 V270 M-150 30 H150" stroke="#DCE0FA" stroke-width="1"/>
+    ${halo}
+    <ellipse cx="0" cy="226" rx="120" ry="18" fill="#B8BEEA" opacity=".35"/>
+    <path d="M-92 132 L-76 214 Q 0 232 76 214 L92 132Z" fill="url(#potG)"/>
+    <ellipse cx="0" cy="132" rx="92" ry="16" fill="${mix(bc, "#ffffff", .2)}"/><ellipse cx="0" cy="132" rx="80" ry="11" fill="#5A4A3A"/>
+    ${bed ? `<text x="0" y="190" text-anchor="middle" font-family="Unbounded, sans-serif" font-size="10.5" letter-spacing="2" fill="#2A2F63" opacity=".8">BED ${bed.n} · ${esc(bed.name.toUpperCase())}</text>` : ""}
+    <g transform="translate(0 4)">${plant}</g>
+    ${tag}
+  </svg>`;
+}
+const STAGE_CAP = ["A seed with your initials.", "A sprout in its bed.", "Your bloom, as it will grow.", "Your wish, tied to the stem.", "Ready for the garden."];
+const TITLES = ["Who is planting?", "Choose a bed", "Shape your bloom", "Your wish for the world", "Carry it in"];
+const LEADS = ["Tell the garden who this flower belongs to.", "Beds group wishes by what they care about, so everyone can see what the world hopes for.", "Every flower is drawn from these choices, in the garden and on your keepsake.", "This is the heart of the flower. Others read it when they find your bloom.", "Press and hold. The Wishing Flame lights your flower and carries it to its bed."];
+function refreshStage(animate) { $("#stage").innerHTML = stageSVG(animate) + `<p class="cap">${STAGE_CAP[draft.step - 1]}</p>`; }
+function renderRail() { const ms = maxStep(); $("#rail").innerHTML = STATIONS.map((s, i) => { const n = i + 1; return `<li><button type="button" data-step="${n}" ${n > ms ? "disabled" : ""} class="${n < draft.step ? "done" : ""}" ${n === draft.step ? 'aria-current="step"' : ""} aria-label="Station ${ROMAN[i]}, ${s[0]}: ${s[1]}"><span class="n" aria-hidden="true">${ROMAN[i]}</span><span><b>${s[0]}</b><span class="s">${s[1]}</span></span></button></li>`; }).join(""); }
+
+function renderPlant(animate) {
+  const m = mine();
+  renderRail();
+  const D = $("#dossier");
+  if (m && !replanting) {
+    $("#rail").innerHTML = "";
+    D.innerHTML = `<div class="dh"><span class="k">ONE ATHLETE · ONE FLOWER · ONE WISH</span><h3>Your flower is already in the garden</h3><p>Each person plants one flower. You can visit it, or replant it with new words or colors.</p></div>
+      <div class="db"><p class="review" style="margin:0"><span class="w" style="display:block">“${esc(m.wish)}”</span></p><p class="note">Bed ${BEDS[m.bed].n} · ${esc(BEDS[m.bed].name)} · No. ${String(m.no).padStart(3, "0")}</p></div>
+      <div class="df"><button class="btn" type="button" data-act="replant">Replant my flower</button><button class="btn go" type="button" data-act="visit">Visit it in the garden</button></div>`;
+    $("#stage").innerHTML = `<svg viewBox="-220 -250 440 520" role="img" aria-label="Your planted flower"><path d="M-170 270 V-60 Q -170 -230 0 -230 Q 170 -230 170 -60 V270" fill="rgba(255,255,255,.6)" stroke="#fff" stroke-width="3"/><circle cx="0" cy="0" r="130" fill="#FFF1C6" opacity=".35"/><g transform="translate(0 4)">${renderFlower(m.appearance, "pm", { stem: true })}</g><ellipse cx="0" cy="136" rx="80" ry="11" fill="#5A4A3A"/></svg><p class="cap">Growing in Bed ${BEDS[m.bed].n} · ${esc(BEDS[m.bed].name)}</p>`;
+    return;
+  }
+  refreshStage(animate);
+  const st = draft.step; let body = "", foot = "";
+  if (st === 1) {
+    body = `<fieldset><legend>I am planting as</legend><div class="cards roles">${Object.entries(ROLES).map(([k, v]) => `<label class="opt"><input type="radio" name="role" value="${k}" ${draft.role === k ? "checked" : ""}><span><b>${v[0]}</b><small>${v[1]}</small></span></label>`).join("")}</div></fieldset>
+      <div class="fld"><label for="cName">Name</label><input id="cName" maxlength="60" autocomplete="off" aria-describedby="eName"><p class="err" id="eName"></p></div>
+      <div class="fld"><label for="cNation">Nation or delegation</label><input id="cNation" maxlength="60" list="nationList" autocomplete="off" aria-describedby="eNation"><p class="err" id="eNation"></p></div>
+      <div class="fld"><label for="cSport" id="sportLbl">${draft.role === "visitor" ? "A sport you love" : "Sport"}</label><input id="cSport" maxlength="60" list="sportList" autocomplete="off" aria-describedby="eSport"><p class="err" id="eSport"></p></div>
+      <datalist id="nationList">${NATIONS.map(n => `<option value="${esc(n)}">`).join("")}</datalist><datalist id="sportList">${SPORTS.map(n => `<option value="${esc(n)}">`).join("")}</datalist>`;
+    foot = `<span></span><button class="btn go" type="button" data-act="next">Next: choose a bed</button>`;
+  } else if (st === 2) {
+    const counts = {}; for (const r of ALL) counts[r.bed] = (counts[r.bed] || 0) + 1;
+    body = `<fieldset><legend>The garden has five beds. Which one should your wish grow in?</legend><div class="cards">${BED_KEYS.map(k => `<label class="opt bedopt"><input type="radio" name="bed" value="${k}" ${draft.bed === k ? "checked" : ""} aria-describedby="eBed"><span><span class="bd" style="background:${BEDS[k].color}" aria-hidden="true"><svg width="18" height="18" viewBox="-12 -12 24 24"><ellipse cy="-5" rx="3.2" ry="5.4" fill="#fff"/><ellipse cy="-5" rx="3.2" ry="5.4" fill="#fff" transform="rotate(120)"/><ellipse cy="-5" rx="3.2" ry="5.4" fill="#fff" transform="rotate(240)"/></svg></span><b>Bed ${BEDS[k].n} · ${esc(BEDS[k].name)}</b><em>${counts[k] || 0} wishes</em><i>${esc(BEDS[k].line)}</i></span></label>`).join("")}</div></fieldset><p class="err" id="eBed"></p>`;
+    foot = `<button class="btn" type="button" data-act="back">Back</button><button class="btn go" type="button" data-act="next">Next: your bloom</button>`;
+  } else if (st === 3) {
+    const ap = draft.appearance;
+    body = `<fieldset><legend>Flower shape</legend><div class="shapes">${SHAPE_KEYS.map(k => `<label class="opt"><input type="radio" name="shape" value="${k}" ${ap.shape === k ? "checked" : ""}><span>${mini({ ...ap, shape: k }, "sh" + k)}${SHAPES[k]}</span></label>`).join("")}</div></fieldset>
+      <fieldset><legend>Petal color</legend><div class="colors">${PETAL_KEYS.map(k => `<label class="opt"><input type="radio" name="petal" value="${k}" ${ap.petal === k ? "checked" : ""}><span><i class="sw" style="background:${PETALS[k][1]}"></i>${PETALS[k][0]}</span></label>`).join("")}</div></fieldset>
+      <fieldset><legend>Center</legend><div class="centers">${CENTER_KEYS.map(k => `<label class="opt"><input type="radio" name="center" value="${k}" ${ap.center === k ? "checked" : ""}><span><i class="sw" style="background:${CENTERS[k][1]}"></i>${CENTERS[k][0]}</span></label>`).join("")}</div></fieldset>
+      <div class="fld"><label for="cGlow">Glow</label><input type="range" id="cGlow" min="0" max="100" step="5" value="${Math.round(ap.glow * 100)}" aria-valuetext="${Math.round(ap.glow * 100)} percent"></div>`;
+    foot = `<button class="btn" type="button" data-act="back">Back</button><button class="btn go" type="button" data-act="next">Next: your wish</button>`;
+  } else if (st === 4) {
+    body = `<div class="fld"><label for="cWish">What is your wish for the world?</label><textarea id="cWish" maxlength="200" aria-describedby="wCount eWish" placeholder="I wish…"></textarea><div class="counter" id="wCount" aria-live="polite"></div><p class="err" id="eWish"></p></div>
+      <div><span class="lbl">Need a first line?</span><div class="starters">${STARTERS.map(s => `<button type="button" data-starter="${esc(s)}">${esc(s)}</button>`).join("")}</div></div>
+      <p class="note">Write in any language. One wish, up to 200 characters. It hangs on your stem and joins the garden’s archive.</p>`;
+    foot = `<button class="btn" type="button" data-act="back">Back</button><button class="btn go" type="button" data-act="next">Next: plant</button>`;
+  } else {
+    const bd = BEDS[draft.bed];
+    body = `<div class="review"><dl><dt>Planting as</dt><dd>${esc(ROLES[draft.role][0])}</dd><dt>Name</dt><dd>${esc(draft.name.trim())}</dd><dt>Nation</dt><dd>${esc(draft.nation.trim())}</dd><dt>Sport</dt><dd>${esc(draft.sport.trim())}</dd><dt>Bed</dt><dd>${bd.n} · ${esc(bd.name)}</dd><dt>Bloom</dt><dd>${esc(SHAPES[draft.appearance.shape])} · ${esc(PETALS[draft.appearance.petal][0])} · ${esc(CENTERS[draft.appearance.center][0])} center</dd></dl><p class="w">“${esc(draft.wish.trim())}”</p></div>
+      <button class="hold" type="button" id="holdBtn" aria-describedby="holdHelp"><svg viewBox="0 0 170 170" aria-hidden="true"><circle cx="85" cy="85" r="80" stroke-dasharray="503" stroke-dashoffset="503" id="holdRing"/></svg><span><span id="holdTxt">Hold to plant</span><small>or press Enter</small></span></button>
+      <p class="note" id="holdHelp">${S.mode === "shared" ? "Your flower joins the shared garden. Everyone who opens this page will see it." : storeOK ? "This page isn’t connected to the shared garden here, so your flower is saved in this browser only." : "Saving isn’t available here. Your flower stays until you refresh."}</p>`;
+    foot = `<button class="btn" type="button" data-act="back">Back</button>${replanting ? `<button class="btn" type="button" data-act="cancelreplant">Keep my current flower</button>` : "<span></span>"}`;
+  }
+  D.innerHTML = `<div class="dh"><span class="k">STATION ${ROMAN[st - 1]} OF V</span><h3>${TITLES[st - 1]}</h3><p>${LEADS[st - 1]}</p></div><div class="db">${body}</div><div class="df">${foot}</div>`;
+  if (st === 1) { $("#cName").value = draft.name; $("#cNation").value = draft.nation; $("#cSport").value = draft.sport; }
+  if (st === 4) { $("#cWish").value = draft.wish; countWish(); }
+  if (st === 5) wireHold();
+}
+function countWish() { const n = $("#cWish").value.length; const c = $("#wCount"); c.textContent = `${n}/200`; c.classList.toggle("near", n >= 180); }
+function onDossierChange(e) {
+  const t = e.target;
+  if (t.id === "cName") draft.name = t.value; else if (t.id === "cNation") draft.nation = t.value; else if (t.id === "cSport") draft.sport = t.value;
+  else if (t.id === "cWish") { draft.wish = t.value; countWish(); }
+  else if (t.name === "role") { draft.role = t.value; const l = $("#sportLbl"); if (l) l.textContent = t.value === "visitor" ? "A sport you love" : "Sport"; }
+  else if (t.name === "bed") { draft.bed = t.value; const er = $("#eBed"); if (er) er.textContent = ""; }
+  else if (t.name === "shape") draft.appearance.shape = t.value;
+  else if (t.name === "petal") { draft.appearance.petal = t.value; document.querySelectorAll('#dossier input[name="shape"]').forEach(inp => { const sv = inp.nextElementSibling.querySelector("svg"); if (sv) sv.outerHTML = mini({ ...draft.appearance, shape: inp.value }, "sh" + inp.value); }); }
+  else if (t.name === "center") draft.appearance.center = t.value;
+  else if (t.id === "cGlow") { draft.appearance.glow = clamp(+t.value / 100, 0, 1); t.setAttribute("aria-valuetext", `${t.value} percent`); }
+  else return;
+  if (t.getAttribute && t.getAttribute("aria-invalid") === "true") { t.removeAttribute("aria-invalid"); const er = $("#e" + t.id.slice(1)); if (er) er.textContent = ""; }
+  saveDraft(); refreshStage(false);
+  const ms = maxStep(); document.querySelectorAll("#rail [data-step]").forEach(b => { b.disabled = +b.dataset.step > ms; });
+}
+$("#dossier").addEventListener("input", onDossierChange);
+$("#dossier").addEventListener("change", e => { if (e.target.type === "radio") onDossierChange(e); });
+function validateStory() {
+  let first = null;
+  for (const [k, id, msg] of [["name", "Name", "Please enter your name."], ["nation", "Nation", "Please enter your nation or delegation."], ["sport", "Sport", "Please enter a sport."]]) {
+    const ok = !!draft[k].trim(); const inp = $("#c" + id), er = $("#e" + id);
+    if (inp) { if (ok) inp.removeAttribute("aria-invalid"); else inp.setAttribute("aria-invalid", "true"); } if (er) er.textContent = ok ? "" : msg; if (!ok && !first) first = inp;
+  }
+  return first;
+}
+function toStep(n) { draft.step = clamp(n, 1, 5); saveDraft(); renderPlant(true); requestAnimationFrame(() => { const f = $("#dossier .db input:not([type=radio]), #dossier .db input[type=radio]:checked, #dossier .db textarea, #dossier .hold, #dossier .db input[type=radio]"); if (f) f.focus({ preventScroll: true }); }); if (innerWidth <= 820) $("#w-plant").scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" }); }
+$("#dossier").addEventListener("click", e => {
+  const s = e.target.closest("[data-starter]");
+  if (s) { const ta = $("#cWish"); if (!ta) return; if (!ta.value.trim()) ta.value = s.dataset.starter.replace("…", " "); draft.wish = ta.value; countWish(); saveDraft(); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); refreshStage(false); return; }
+  const a = e.target.closest("[data-act]"); if (!a) return;
+  const act = a.dataset.act;
+  if (act === "next") {
+    if (draft.step === 1) { const bad = validateStory(); if (bad) { bad.focus(); return; } }
+    if (draft.step === 2 && !draft.bed) { $("#eBed").textContent = "Choose a bed for your flower."; const f = $('#dossier input[name="bed"]'); if (f) f.focus(); return; }
+    if (draft.step === 4 && !draft.wish.trim()) { const ta = $("#cWish"); ta.setAttribute("aria-invalid", "true"); $("#eWish").textContent = "Please write your wish for the world."; ta.focus(); return; }
+    toStep(draft.step + 1);
+  }
+  else if (act === "back") toStep(draft.step - 1);
+  else if (act === "replant") { const m = mine(); replanting = true; if (m) draft = { step: 1, role: m.role, name: m.name, nation: m.nation, sport: m.sport, bed: m.bed, wish: m.wish, appearance: { ...m.appearance } }; saveDraft(); renderPlant(true); }
+  else if (act === "cancelreplant") { replanting = false; clearDraft(); renderPlant(true); }
+  else if (act === "visit") { const m = mine(); if (!m) return; if (!matches(m)) clearFilters(); go("enter", { keepFocus: true }); if (G) { G.enterQuick(); G.flyTo(m.id, () => G.ping(m.id)); } }
+});
+$("#rail").addEventListener("click", e => { const b = e.target.closest("[data-step]"); if (b && !b.disabled) toStep(+b.dataset.step); });
+
+/* hold to plant */
+let planting = false;
+function wireHold() {
+  const btn = $("#holdBtn"), ringEl = $("#holdRing"); let raf = 0, t0 = 0; const HOLD = 1100;
+  const reset = () => { cancelAnimationFrame(raf); raf = 0; ringEl.style.strokeDashoffset = "503"; };
+  const tick = t => { const k = clamp((t - t0) / HOLD, 0, 1); ringEl.style.strokeDashoffset = String(503 * (1 - k)); if (k >= 1) { raf = 0; plant(); return; } raf = requestAnimationFrame(tick); };
+  btn.addEventListener("pointerdown", e => { if (planting || e.button > 0) return; e.preventDefault(); try { btn.setPointerCapture(e.pointerId); } catch (err) {} t0 = performance.now(); raf = requestAnimationFrame(tick); });
+  btn.addEventListener("pointerup", () => { if (raf) reset(); });
+  btn.addEventListener("pointercancel", reset);
+  btn.addEventListener("contextmenu", e => e.preventDefault());
+  btn.addEventListener("click", e => { if (e.detail === 0) plant(); }); // keyboard: Enter or Space
+}
+async function plant() {
+  if (planting) return;
+  if (!storyOk() || !draft.bed || !draft.wish.trim()) { toStep(maxStep()); return; }
+  planting = true; const btn = $("#holdBtn"); if (btn) { btn.disabled = true; $("#holdTxt").textContent = "Planting…"; }
+  const prev = mine();
+  const body = { name: draft.name.trim(), nation: draft.nation.trim(), sport: draft.sport.trim(), wish: draft.wish.trim(), bed: draft.bed, role: draft.role, appearance: { ...draft.appearance }, createdAt: prev && replanting ? prev.createdAt : new Date().toISOString() };
+  const where = await saveMine(body);           // saved exactly once, before any animation
+  clearDraft(); replanting = false;
+  const m = mine(); if (!m) { planting = false; toast("That flower didn’t save. Try again."); renderPlant(true); return; }
+  let note = "";
+  if (!matches(m)) { S.filt = { q: "", nation: "", sport: "", bed: "" }; $("#q").value = ""; note = "Your search filters were cleared so you can see your flower."; }
+  onData();
+  go("enter", { keepFocus: true });
+  const notes = [note, where === "local" ? "Saved in this browser only." : where === "session" ? "Saving isn’t available here, so this flower disappears after a refresh." : ""].filter(Boolean);
+  const finish = () => { planting = false; showPlanted(m.id, notes); };
+  if (G) { G.enterQuick(); G.plantRitual(m.id, finish); } else finish();
+}
+function showPlanted(id, notes) {
+  const old = $("#planted"); if (old) old.remove();
+  const c = document.createElement("div"); c.id = "planted"; c.setAttribute("role", "status");
+  c.innerHTML = `<p class="big">Your wish is now part of the garden.</p>${notes.map(n => `<p class="note">${esc(n)}</p>`).join("")}<div class="acts"><button class="btn gold" type="button" data-p="read">Read My Wish</button><button class="btn" type="button" data-p="keep" style="color:#fff">Keep Exploring</button><button class="btn" type="button" data-p="dl" style="color:#fff">Download My Flower</button></div>`;
+  $("#app").appendChild(c);
+  c.addEventListener("click", e => { const b = e.target.closest("[data-p]"); if (!b) return; if (b.dataset.p === "read") { c.remove(); openWish(id, $("#myBtn")); } else if (b.dataset.p === "keep") { c.remove(); const gl = $("#gl"); if (gl) gl.focus({ preventScroll: true }); } else downloadFlower(BYID.get(id)); });
+  requestAnimationFrame(() => c.querySelector("[data-p=read]").focus({ preventScroll: true }));
+}
+
+/* =========================================================
+   III · HERBARIUM
+   ========================================================= */
+function buildSelects() {
+  const ns = [...new Set(ALL.map(r => r.nation))].sort((a, b) => a.localeCompare(b)), sp = [...new Set(ALL.map(r => r.sport))].sort((a, b) => a.localeCompare(b));
+  if (S.filt.nation && !ns.includes(S.filt.nation)) S.filt.nation = ""; if (S.filt.sport && !sp.includes(S.filt.sport)) S.filt.sport = "";
+  $("#fNation").innerHTML = `<option value="">All nations &amp; delegations</option>` + ns.map(n => `<option${n === S.filt.nation ? " selected" : ""}>${esc(n)}</option>`).join("");
+  $("#fSport").innerHTML = `<option value="">All sports</option>` + sp.map(n => `<option${n === S.filt.sport ? " selected" : ""}>${esc(n)}</option>`).join("");
+}
+function renderHerb() {
+  const c = {}; for (const r of ALL) c[r.bed] = (c[r.bed] || 0) + 1; const tot = ALL.length || 1;
+  $("#atlasBar").innerHTML = BED_KEYS.map(k => `<button type="button" data-abed="${k}" aria-pressed="${S.filt.bed === k}" style="flex:${c[k] || 0} 1 0;background:${BEDS[k].color}" aria-label="${esc(BEDS[k].name)}, ${c[k] || 0} wishes, ${Math.round((c[k] || 0) / tot * 100)} percent">${Math.round((c[k] || 0) / tot * 100)}%</button>`).join("");
+  $("#atlasKeys").innerHTML = BED_KEYS.map(k => `<span><i style="background:${BEDS[k].color}"></i>${esc(BEDS[k].name)} · ${c[k] || 0}</span>`).join("");
+  $("#bedChips").innerHTML = `<button type="button" data-cbed="" aria-pressed="${!S.filt.bed}">All beds</button>` + BED_KEYS.map(k => `<button type="button" data-cbed="${k}" aria-pressed="${S.filt.bed === k}"><i style="background:${BEDS[k].color}"></i>${esc(BEDS[k].name)}</button>`).join("");
+  const list = filtered().sort((a, b) => { const o = r => r.kind === "mine" ? 0 : r.kind === "visitor" ? 1 : 2; return o(a) - o(b) || (a.kind === "visitor" ? b.createdAt.localeCompare(a.createdAt) : a.no - b.no); });
+  $("#hCount").textContent = anyFilter() ? `${list.length} of ${ALL.length} specimens` : `${ALL.length} specimens`;
+  $("#clearBtn").disabled = !anyFilter();
+  const ul = $("#sheets");
+  if (!list.length) { ul.innerHTML = `<li class="h-empty" style="grid-column:1/-1"><p>No wishes found. Try another search.</p><button class="btn" type="button" data-clear>Clear filters</button></li>`; return; }
+  ul.innerHTML = list.map(r => { const bd = BEDS[r.bed]; const rot = ((hash(r.id) % 30) - 15) / 10; return `<li><button type="button" class="sheet${r.kind === "mine" ? " mine" : ""}" data-open="${esc(r.id)}" style="--rot:${rot}deg" aria-label="${esc(r.name)}, ${esc(r.nation)}, ${esc(r.sport)}, ${esc(bd.name)}. Read wish">
+    <svg class="pressed" viewBox="-80 -84 160 214" aria-hidden="true">${renderFlower(r.appearance, "h" + hash(r.id), { stem: true, stemColor: "#7FA58F", leaf: "#8DB49C", leaf2: "#77A08A" })}</svg>
+    <span class="lbl"><span class="no"><span>No. ${String(r.no).padStart(3, "0")}</span><span>${r.kind === "demo" ? "SAMPLE" : r.kind === "mine" ? "YOURS" : "VISITOR"}</span></span><span class="nm">${esc(r.name)}</span><span class="mt">${esc(r.nation)} · ${esc(r.sport)}</span><span class="mt"><i style="background:${bd.color}"></i>Bed ${bd.n} · ${esc(bd.name)}</span></span>
+    <span class="ws">“${esc(r.wish)}”</span></button></li>`; }).join("");
+}
+$("#sheets").addEventListener("click", e => { const b = e.target.closest("[data-open]"); if (b) openWish(b.dataset.open, b); });
+$("#q").addEventListener("input", e => { S.filt.q = e.target.value.trim(); onData(); });
+$("#fNation").addEventListener("change", e => { S.filt.nation = e.target.value; onData(); });
+$("#fSport").addEventListener("change", e => { S.filt.sport = e.target.value; onData(); });
+document.addEventListener("click", e => { const a = e.target.closest("[data-abed],[data-cbed]"); if (!a) return; if (a.dataset.abed !== undefined) S.filt.bed = S.filt.bed === a.dataset.abed ? "" : a.dataset.abed; else S.filt.bed = a.dataset.cbed; onData(); });
+
+/* =========================================================
+   Everything that depends on data
+   ========================================================= */
+function onData() {
+  buildSelects();
+  if (G) G.sync();
+  const n = filtered().length;
+  $("#discover") && ($("#discover").disabled = n === 0);
+  const ef = $("#eFilter"); ef.hidden = !anyFilter(); $("#eFilterText").textContent = anyFilter() ? (n ? `Showing ${n} of ${ALL.length} flowers` : "No flowers match your search") : "";
+  $("#myBtn").hidden = !mine();
+  if (S.world === "herb") renderHerb();
+  if (S.world === "plant" && !planting && !(document.activeElement && document.activeElement.closest("#dossier"))) renderPlant(false);
+  setStatus();
+}
+
+/* =========================================================
+   Keepsake (SVG) and download
+   ========================================================= */
+function wrapText(text, maxW, font) {
+  let ctx = null; try { ctx = document.createElement("canvas").getContext("2d"); ctx.font = font; } catch (e) {}
+  const measure = s => ctx ? ctx.measureText(s).width : s.length * 15;
+  const words = text.split(/\s+/).filter(Boolean); const lines = []; let line = "";
+  for (let w of words) { while (measure(w) > maxW && w.length > 1) { let cut = w.length; while (cut > 1 && measure(w.slice(0, cut)) > maxW) cut--; if (line) { lines.push(line); line = ""; } lines.push(w.slice(0, cut)); w = w.slice(cut); } const t = line ? line + " " + w : w; if (measure(t) > maxW && line) { lines.push(line); line = w; } else line = t; }
+  if (line) lines.push(line); return lines;
+}
+function keepsakeSVG(f) {
+  const W = 900, bd = BEDS[f.bed];
+  const lines = wrapText(`“${f.wish}”`, 700, "italic 34px Georgia, serif");
+  const nameLines = wrapText(f.name, 760, "600 50px Georgia, serif");
+  const metaY = 640 + nameLines.length * 56, bedY = metaY + 34, wishY = bedY + 70, H = wishY + lines.length * 48 + 180;
+  let stars = ""; const r = rng(hash(f.id)); for (let i = 0; i < 70; i++) stars += `<circle cx="${(r() * W).toFixed(0)}" cy="${(r() * H * .6).toFixed(0)}" r="${(r() * 1.4 + .3).toFixed(2)}" fill="#fff" opacity="${(r() * .6 + .2).toFixed(2)}"/>`;
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+<title>${esc(f.name)}: a flower from The Wishing Garden of Nations</title>
+<defs><linearGradient id="kbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#070A24"/><stop offset=".55" stop-color="#1B1A47"/><stop offset="1" stop-color="#3A2650"/></linearGradient><radialGradient id="khalo"><stop offset="0" stop-color="${bd.color}" stop-opacity=".3"/><stop offset="1" stop-color="${bd.color}" stop-opacity="0"/></radialGradient></defs>
+<rect width="${W}" height="${H}" fill="url(#kbg)"/>${stars}
+<rect x="24" y="24" width="${W - 48}" height="${H - 48}" rx="28" fill="none" stroke="#F0C96A" stroke-opacity=".45" stroke-width="1.5"/>
+<text x="${W / 2}" y="92" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="30" fill="#F4EEE3" letter-spacing="1">The Wishing Garden of Nations</text>
+<text x="${W / 2}" y="128" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#BDB5D2" letter-spacing="3">DISCOVER THE HOPES OF THE WORLD’S ATHLETES</text>
+<circle cx="${W / 2}" cy="330" r="240" fill="url(#khalo)"/>
+<g transform="translate(${W / 2} 300) scale(2.3)">${renderFlower(f.appearance, "k", { stem: true })}</g>
+${nameLines.map((l, i) => `<text x="${W / 2}" y="${640 + i * 56}" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="50" font-weight="600" fill="#F4EEE3">${esc(l)}</text>`).join("\n")}
+<text x="${W / 2}" y="${metaY}" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="20" fill="#C8B5F0" letter-spacing="2">${esc((f.nation + " · " + f.sport).toUpperCase())}</text>
+<text x="${W / 2}" y="${bedY}" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="${bd.color}" letter-spacing="3">${esc(("BED " + bd.n + " · " + bd.name).toUpperCase())}</text>
+${lines.map((l, i) => `<text x="${W / 2}" y="${wishY + i * 48}" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-size="34" fill="#F4EEE3">${esc(l)}</text>`).join("\n")}
+<text x="${W / 2}" y="${H - 92}" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-size="24" fill="#F0C96A">One athlete. One flower. One wish.</text>
+<text x="${W / 2}" y="${H - 58}" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#8F88A8" letter-spacing="1.5">LA28 STUDENT CONCEPT PROTOTYPE${f.kind === "demo" ? " · FICTIONAL SAMPLE WISH" : ""}</text>
+</svg>`;
+}
+const safeFilename = n => { const b = fold(n).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40); return `wishing-garden-${b || "flower"}.svg`; };
+let DL = null, inViewer = false;
+try { if (window.claude && typeof window.claude.use === "function") { inViewer = true; Promise.resolve(window.claude.use("downloads")).then(d => { DL = d; }).catch(() => {}); } } catch (e) {}
+async function downloadFlower(f) {
+  if (!f) return; const svgText = keepsakeSVG(f), filename = safeFilename(f.name);
+  if (DL) { try { await DL.save({ filename, data: svgText }); toast("Your keepsake was saved."); return; } catch (e) { const c = e && e.code; if (c === "declined") { toast("Download cancelled."); return; } if (c === "rate_limited") { toast("A save is already waiting for your answer."); return; } } }
+  try { const url = URL.createObjectURL(new Blob([svgText], { type: "image/svg+xml;charset=utf-8" })); const a = document.createElement("a"); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000); toast(inViewer && !DL ? "If no file appeared, this viewer blocks downloads. Open the page in a browser tab to save it." : "Your keepsake is downloading.", 4200); }
+  catch (e) { toast("This browser blocked the download."); }
+}
+
+/* =========================================================
+   Keys and boot
+   ========================================================= */
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  const sk = $("#w-enter .skip"); if (sk && S.world === "enter") { sk.click(); return; }
+  if (!$("#wish").hidden) { closeWish(); return; }
+  const bc = $("#w-enter .bedcard"); if (bc && S.world === "enter") { bc.remove(); return; }
+  const p = $("#planted"); if (p) p.remove();
+});
+loadDraft();
+rebuild();
+G = initGarden();
+go("enter", { keepFocus: true });
+onData();
+connect();
+})();
+</script>
+</body>
+</html>
+index.html
